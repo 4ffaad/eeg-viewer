@@ -1,6 +1,6 @@
 # Backend architecture and security
 
-MDS01 is a local research prototype with a Next.js browser, a FastAPI backend,
+EEG Viewer is a local research prototype with a Next.js browser, a FastAPI backend,
 relational metadata storage, and private encrypted file storage. The combined
 EEG/VEEG review path and standalone VSViG experiment are separate workflows.
 

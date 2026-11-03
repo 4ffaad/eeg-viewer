@@ -1,8 +1,8 @@
-# Documentation
+# EEG Viewer documentation
 
 ## Start here
 
-Read the [MDS01 handover](backend-handover.md) to start the demo, understand where EEG and video data go, and see where security is applied. You do not need to read every page.
+Read the [project handover](backend-handover.md) to start the demo, understand where EEG and video data go, and see where security is applied. You do not need to read every page.
 
 ## Find details by task
 

@@ -1,4 +1,4 @@
-# Run MDS01 locally
+# Run EEG Viewer locally
 
 ## What you need
 
