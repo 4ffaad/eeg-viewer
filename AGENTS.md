@@ -201,8 +201,9 @@ any linked processing job is active.
   They do not by themselves verify PostgreSQL behavior or real model outputs.
 - The default Playwright configuration uses the browser API stub. Use the
   dedicated report/auth/real suites when changing their backend integration.
-- No CI workflow is checked into this repository. Run the relevant local
-  checks and record which runtime/profile they cover.
+- GitHub Actions runs backend unit tests, launcher checks, frontend static
+  checks/build, and stubbed Playwright E2E. Synthetic and mocked coverage does
+  not validate real model outputs or clinical performance.
 - The default demo uses the reviewed H5 EEG profile; keep setup documentation
   aligned with its explicit stub-only alternative.
 - Authentication and owner filtering, upload/archive parsing, EDF metadata

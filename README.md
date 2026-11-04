@@ -1,5 +1,7 @@
 # EEG Viewer
 
+[![CI](https://github.com/4ffaad/eeg-viewer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/4ffaad/eeg-viewer/actions/workflows/ci.yml)
+
 ### EEG signal review, from recording intake to inspectable model evidence.
 
 A full-stack application for exploring EEG waveforms, reviewing flagged intervals, and keeping source recordings accessible through an authenticated research workspace.
@@ -104,7 +106,12 @@ docker compose down
 
 ## Development and verification
 
-The repository includes backend `unittest` coverage, launcher checks, and Playwright browser suites. Synthetic and mocked checks validate application behavior; they do not establish clinical performance. See [setup and verification commands](docs/setup.md#checks) for each runtime and suite.
+GitHub Actions runs the backend `unittest` suite, launcher checks, frontend
+static checks and build, and stubbed Playwright browser tests on pull requests
+and pushes to `main`. The browser run also uploads a synthetic EEG waveform
+image for review. These checks validate application behavior; they do not
+establish clinical performance. See [setup and verification commands](docs/setup.md#checks)
+for each runtime and suite.
 
 - [Backend implementation guide](docs/backend.md)
 - [Frontend implementation guide](docs/frontend.md)
