@@ -64,7 +64,7 @@ PostgreSQL holds application records and EEG scores. Recording bytes live in sep
 ### Explore the workflow with synthetic scores
 
 ```sh
-git clone https://github.com/4ffaad/FYP-MDS01.git eeg-viewer
+git clone https://github.com/4ffaad/eeg-viewer.git
 cd eeg-viewer
 node scripts/demo.mjs --development-stub
 ```
