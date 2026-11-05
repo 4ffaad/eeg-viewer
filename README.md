@@ -4,7 +4,6 @@
 
 A full-stack application for exploring EEG waveforms, reviewing flagged intervals, and keeping source recordings accessible through an authenticated research workspace.
 
-**Designed and developed independently by [Daffa Fariq](https://github.com/4ffaad).** Final-year project covering the frontend, API, recording adapters, processing integration, data protection, and local deployment workflow. External model assets and dependencies retain their own provenance.
 
 [Getting started](#getting-started) · [Architecture](docs/architecture.md) · [EEG processing](docs/backend.md) · [Documentation](docs/README.md)
 
