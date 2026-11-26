@@ -68,6 +68,12 @@ export function LoginScreen() {
                   Your VEEG analyses and video review jobs stay scoped to your
                   account.
                 </p>
+                {process.env.NEXT_PUBLIC_DEMO_MODE === "true" && (
+                  <p className="mt-4 max-w-sm rounded-xl bg-amber-soft px-4 py-3 text-sm leading-6 text-amber">
+                    Public demo: scores are synthetic and data resets on
+                    restart. Do not upload real patient data.
+                  </p>
+                )}
               </motion.div>
 
               <form

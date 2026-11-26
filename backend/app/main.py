@@ -30,6 +30,7 @@ from backend.app.core.config import (
     LOCAL_RESEARCH_PROFILE,
     MODEL_RUNTIME,
     auth_configuration,
+    validate_public_demo_profile,
 )
 from backend.app.core.middleware import RequestBodyLimitMiddleware
 from backend.app.core.security import require_api_auth
@@ -107,6 +108,7 @@ async def lifespan(_: FastAPI):
     if MODEL_RUNTIME not in {"stub", "h5"}:
         raise RuntimeError("MODEL_RUNTIME must be either 'stub' or 'h5'.")
     mode, _domain, _audience = auth_configuration()
+    validate_public_demo_profile()
     validate_local_research_profile(mode)
     if mode == "local-accounts":
         with Session(engine) as db:

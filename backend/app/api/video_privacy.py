@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
 from backend.app.core.security import mutation_owner_id, owner_id, require_api_auth
-from backend.app.core.config import MAX_VIDEO_UPLOAD_BYTES
+from backend.app.core.config import APP_ENV, MAX_VIDEO_UPLOAD_BYTES
 from backend.app.core.stream_upload import (
     RequestBodyTooLarge,
     RequestStreamUpload,
@@ -105,6 +105,9 @@ async def create_job(
     """Encrypt and queue one supported video privacy transform."""
 
     authenticated_user = _require_authenticated_user(current_user)
+    if APP_ENV == "demo":
+        # The public demo has open registration; it never accepts patient video.
+        raise HTTPException(status_code=503, detail="Video upload is disabled in the public demo.")
     owner_user_id = authenticated_user.id
     if owner_user_id is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")

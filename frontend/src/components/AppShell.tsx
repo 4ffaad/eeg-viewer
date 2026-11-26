@@ -116,8 +116,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     pathname.startsWith("/video-detection") ||
     pathname.startsWith("/video-reviews");
   const isUpload = pathname === "/upload";
-  const isDashboard = pathname.startsWith("/dashboard") || pathname === "/";
+  const isDashboard = pathname.startsWith("/dashboard");
   const isLogin = pathname === "/login";
+  // The landing page is public: no session check, redirect, or workspace chrome.
+  const isPublic = pathname === "/";
   const logoContext = isVideoDetection
     ? "detection"
     : isUpload
@@ -134,6 +136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         : "MDS01 EEG analysis";
 
   useEffect(() => {
+    if (isPublic) return;
     let mounted = true;
     void getCurrentUser()
       .then((nextUser) => {
@@ -152,7 +155,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, [pathname, router]);
+  }, [isPublic, pathname, router]);
 
   useEffect(() => {
     const redirectToLogin = () => {
@@ -185,6 +188,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }
 
+  if (isPublic) return <>{children}</>;
   if (authStatus === "loading" && isLogin) {
     return (
       <main

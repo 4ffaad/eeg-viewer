@@ -11,3 +11,7 @@ backend/storage/
 backend/database/
 backend/model/
 **/__pycache__/
+!deploy/
+!deploy/render/
+!deploy/render/Dockerfile
+!deploy/render/entrypoint.sh
