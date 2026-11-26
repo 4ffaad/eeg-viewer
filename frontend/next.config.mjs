@@ -1,5 +1,22 @@
+// Hosted demo: proxy /api/* to the backend so the browser sees one origin and
+// the SameSite=Lax session cookie stays first-party. Unset locally.
+const demoApiOrigin = process.env.DEMO_API_ORIGIN?.replace(/\/$/, "");
+if (demoApiOrigin && !demoApiOrigin.startsWith("https://")) {
+  throw new Error("DEMO_API_ORIGIN must be an https:// origin.");
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async rewrites() {
+    if (!demoApiOrigin) return [];
+    // Plain array = afterFiles, so local Next.js route handlers still win.
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${demoApiOrigin}/api/:path*`,
+      },
+    ];
+  },
   reactStrictMode: true,
   poweredByHeader: false,
   devIndicators: false,

@@ -1,0 +1,14 @@
+# Free public demo backend (synthetic data only). See docs/hosting-demo.md.
+services:
+  - type: web
+    name: mds01-demo-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # The HTTPS Vercel URL, for example https://eeg-viewer-demo.vercel.app
+      - key: CORS_ORIGINS
+        sync: false

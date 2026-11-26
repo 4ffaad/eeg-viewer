@@ -1635,6 +1635,12 @@ function uploadErrorMessage(
     return "This file format is not supported by the upload service.";
   if (status === 409)
     return "The service is busy with another upload or video analysis.";
+  if (
+    status === 503 &&
+    process.env.NEXT_PUBLIC_DEMO_MODE === "true" &&
+    path.startsWith("/api/video-")
+  )
+    return "Video upload is turned off in the public demo. Try an EEG archive instead.";
   if (status === 503 && path.startsWith("/api/video-detection/"))
     return "Video analysis is unavailable. Install and verify the pinned VSViG model assets, then retry.";
   if (status >= 500)

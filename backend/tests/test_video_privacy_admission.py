@@ -27,6 +27,22 @@ class VideoPrivacyAdmissionTests(unittest.TestCase):
         self.engine = create_engine("sqlite://", connect_args={"check_same_thread": False})
         SQLModel.metadata.create_all(self.engine)
 
+    def test_public_demo_rejects_video_before_reading_the_upload(self) -> None:
+        from fastapi import HTTPException
+
+        from backend.app.api import video_privacy as route
+        from backend.app.database.models.auth import User
+
+        request = AsyncMock()
+        with patch.object(route, "APP_ENV", "demo"), patch.object(
+            route, "create_video_job", new=AsyncMock()
+        ) as create_job, Session(self.engine) as db:
+            with self.assertRaises(HTTPException) as raised:
+                asyncio.run(route.create_job(AsyncMock(), request, db, User(id=7, email="a@b.test")))
+        self.assertEqual(raised.exception.status_code, 503)
+        create_job.assert_not_awaited()
+        request.stream.assert_not_called()
+
     def test_second_active_job_for_one_owner_is_rejected_before_encryption(self) -> None:
         with Session(self.engine) as db:
             db.add(

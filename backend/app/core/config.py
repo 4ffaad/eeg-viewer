@@ -56,14 +56,16 @@ def configured_cors_origins() -> tuple[str, ...]:
             or parsed.fragment
         ):
             raise RuntimeError("CORS_ORIGINS must contain explicit HTTP(S) origins")
-        if environment == "production" and (
+        if environment in {"production", "demo"} and (
             parsed.scheme != "https"
             or parsed.hostname in {"localhost", "127.0.0.1", "::1"}
         ):
-            raise RuntimeError("production CORS_ORIGINS must be explicit HTTPS non-local origins")
+            raise RuntimeError(
+                f"{environment} CORS_ORIGINS must be explicit HTTPS non-local origins"
+            )
 
-    if environment == "production" and os.getenv("CORS_ORIGINS") is None:
-        raise RuntimeError("production requires an explicit CORS_ORIGINS allowlist")
+    if environment in {"production", "demo"} and os.getenv("CORS_ORIGINS") is None:
+        raise RuntimeError(f"{environment} requires an explicit CORS_ORIGINS allowlist")
     return origins
 
 
@@ -159,8 +161,8 @@ def auth_configuration() -> tuple[str, str, str]:
 
     environment = os.getenv("APP_ENV", "development").strip().lower()
     configured_cors_origins()
-    if environment not in {"development", "test", "production"}:
-        raise RuntimeError("APP_ENV must be development, test, or production.")
+    if environment not in {"development", "test", "production", "demo"}:
+        raise RuntimeError("APP_ENV must be development, test, production, or demo.")
 
     # Local account authentication is the safe default for development. The
     # unauthenticated compatibility mode exists only for isolated tests.
@@ -169,6 +171,8 @@ def auth_configuration() -> tuple[str, str, str]:
         raise RuntimeError("AUTH_MODE must be local, local-accounts, or cloudflare.")
     if environment == "production" and mode != "cloudflare":
         raise RuntimeError("AUTH_MODE must be cloudflare in production.")
+    if environment == "demo" and mode != "local-accounts":
+        raise RuntimeError("AUTH_MODE must be local-accounts in the public demo.")
     if mode == "local" and environment != "test":
         raise RuntimeError("AUTH_MODE=local is permitted only when APP_ENV=test.")
 
@@ -186,6 +190,32 @@ def auth_configuration() -> tuple[str, str, str]:
             )
 
     return mode, domain, audience
+
+
+def validate_public_demo_profile() -> None:
+    """Fail closed unless the public demo runs only synthetic workflows.
+
+    The hosted demo has open registration, so it must never load a real model
+    or accept patient video. It always uses the labelled development stub, and
+    keeps video detection and unblurred clinical reference playback disabled.
+
+    Raises
+    ------
+    RuntimeError
+        Raised when ``APP_ENV=demo`` is combined with a real model runtime, the
+        local research profile, video detection, or clinical video review.
+    """
+
+    if os.getenv("APP_ENV", "development").strip().lower() != "demo":
+        return
+    if os.getenv("MODEL_RUNTIME", "stub") != "stub":
+        raise RuntimeError("The public demo requires MODEL_RUNTIME=stub.")
+    if os.getenv("MDS01_LOCAL_RESEARCH_PROFILE", "false").lower() == "true":
+        raise RuntimeError("The public demo cannot enable the local research profile.")
+    if os.getenv("VIDEO_DETECTION_ENABLED", "false").lower() == "true":
+        raise RuntimeError("The public demo cannot enable video detection.")
+    if os.getenv("MDS01_CLINICAL_VIDEO_REVIEW_ENABLED", "false").lower() == "true":
+        raise RuntimeError("The public demo cannot enable clinical video review.")
 
 
 def ensure_runtime_directories() -> None:
