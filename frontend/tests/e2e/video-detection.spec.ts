@@ -149,15 +149,34 @@ test.beforeEach(async ({ page }) => {
       });
     if (url.endsWith("/visualization")) {
       mediaAssetRequests.push(new URL(url).pathname);
+      const headers = {
+        "Access-Control-Allow-Origin": "http://127.0.0.1:3001",
+        "Access-Control-Allow-Credentials": "true",
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "private, no-store",
+        "Content-Type": "video/mp4",
+      };
+      // Answer byte-range requests like the real media route does; WebKit's
+      // Linux media stack will not play a 200 reply to a Range request.
+      const range = route
+        .request()
+        .headers()
+        .range?.match(/^bytes=(\d+)-(\d*)$/);
+      if (!range)
+        return route.fulfill({ status: 200, body: reviewVideo, headers });
+      const start = Number(range[1]);
+      const end = Math.min(
+        range[2] ? Number(range[2]) : reviewVideo.length - 1,
+        reviewVideo.length - 1,
+      );
+      const body = reviewVideo.subarray(start, end + 1);
       return route.fulfill({
-        status: 200,
-        body: reviewVideo,
+        status: 206,
+        body,
         headers: {
-          "Access-Control-Allow-Origin": "http://127.0.0.1:3001",
-          "Access-Control-Allow-Credentials": "true",
-          "Accept-Ranges": "bytes",
-          "Cache-Control": "private, no-store",
-          "Content-Type": "video/mp4",
+          ...headers,
+          "Content-Length": String(body.length),
+          "Content-Range": `bytes ${start}-${end}/${reviewVideo.length}`,
         },
       });
     }
@@ -327,8 +346,9 @@ test("uploads and reviews window supports without confidence percentages", async
     page.getByRole("progressbar", { name: "Video review completion" }),
   ).toHaveAttribute("aria-valuenow", "100");
   await expect(page.locator("main")).not.toContainText(/confidence/i);
-  // Only the authenticated owner reference is fetched for playback.
-  expect(mediaAssetRequests).toEqual([
+  // Only the authenticated owner reference is fetched for playback. A browser
+  // may fetch it in several byte ranges, so compare distinct paths.
+  expect([...new Set(mediaAssetRequests)]).toEqual([
     "/api/video-detection/jobs/VID-synthetic/visualization",
   ]);
   await expect(page.getByRole("button", { name: "Event 1" })).toBeVisible();

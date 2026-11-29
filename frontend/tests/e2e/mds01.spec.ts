@@ -204,7 +204,14 @@ test("completed analysis presents the score timeline and EEG review", async ({
     const viewerControls = page.getByTestId("eeg-viewer-controls");
     const canvas = page.getByTestId("eeg-waveform-canvas");
     await expect(waveform.getByRole("combobox")).toHaveCount(0);
-    await expect(waveform.getByText(/100 µV\/cm · 30 mm\/s/)).toBeVisible();
+    const scaleReadout = waveform.getByText(/100 µV\/cm · 30 mm\/s/);
+    // The scale readout is hidden below the sm breakpoint so the controls row
+    // fits a phone without overflowing; it stays in the DOM there.
+    const expectScaleReadout = () =>
+      test.info().project.name === "mobile"
+        ? expect(scaleReadout).toBeAttached()
+        : expect(scaleReadout).toBeVisible();
+    await expectScaleReadout();
     await expect(canvas).toHaveAttribute("data-channel-count", "18");
     await expect(canvas).toHaveAttribute("data-sampling-rate", "256");
     await expect(canvas).toHaveAttribute(
@@ -229,7 +236,7 @@ test("completed analysis presents the score timeline and EEG review", async ({
     } else {
       expect(horizontalOverflow).toBeLessThanOrEqual(1);
     }
-    await expect(waveform.getByText(/100 µV\/cm · 30 mm\/s/)).toBeVisible();
+    await expectScaleReadout();
     await waveform.screenshot({
       path: `test-results/eeg-waveform-${test.info().project.name}.png`,
     });
@@ -550,12 +557,19 @@ test("EEG drives opt-in VEEG playback; only a manual video seek moves EEG", asyn
     .click();
   await expect(showVideo).not.toBeChecked();
   await expect(synchronizedReview).toHaveCount(0);
-  await showVideo.check();
-  await expect(synchronizedReview).toBeVisible();
-  await showVideo.uncheck();
+  // Open and close the popup inside one browser task, faster than the
+  // 350 ms preparation debounce on any machine; a slow runner must not be
+  // able to stretch a quick close past it.
+  await showVideo.evaluate((input: HTMLInputElement) => {
+    input.click();
+    input.click();
+  });
+  await expect(showVideo).not.toBeChecked();
+  await expect(synchronizedReview).toHaveCount(0);
   await page.waitForTimeout(400);
   expect(playbackPreparationRequests).toBe(0);
   await showVideo.check();
+  await expect(synchronizedReview).toBeVisible();
   await expect.poll(() => playbackPreparationRequests).toBe(1);
   await expect(synchronizedReview).toBeVisible();
   await page.waitForTimeout(400);

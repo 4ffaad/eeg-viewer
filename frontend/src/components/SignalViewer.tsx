@@ -25,6 +25,10 @@ const EDGE_BUFFER_MILLIMETERS = 20;
 const CHANNEL_ROW_MILLIMETERS = 15;
 const LABEL_GUTTER_WIDTH = 120;
 const DEFAULT_PIXELS_PER_MM = 3;
+// Below this the 18 channel rows become unreadable on a phone. Narrow plots
+// keep this scale and scroll sideways through the 12-second page instead of
+// squeezing it; plots wider than about 576 px are unaffected.
+const MIN_READABLE_PIXELS_PER_MM = 1.5;
 const SENSITIVITY_UV_PER_MM = 10;
 const RELATIVE_UNITS_PER_5_MM = 1;
 const PAPER_SPEED_MM_PER_SECOND = 30;
@@ -397,7 +401,7 @@ function SignalCanvas({
   const pixelsPerMm =
     availablePlotWidth > 0
       ? Math.max(
-          0.25,
+          MIN_READABLE_PIXELS_PER_MM,
           (availablePlotWidth - PLOT_LEFT - PLOT_RIGHT) /
             (VIEWPORT_SECONDS * PAPER_SPEED_MM_PER_SECOND),
         )
