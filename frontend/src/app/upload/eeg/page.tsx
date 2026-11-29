@@ -2,7 +2,7 @@ import { PatientFolderScreen } from "@/components/PatientFolderScreen";
 import { EegSessionsScreen } from "@/components/EegSessionsScreen";
 import { WorkspaceViewTransition } from "@/components/WorkspaceViewTransition";
 
-export const metadata = { title: "EEG workspace | MDS01" };
+export const metadata = { title: "EEG workspace" };
 
 export default async function EegUploadPage({
   searchParams,

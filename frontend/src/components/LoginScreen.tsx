@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ApiError, loginAccount, registerAccount } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Icon } from "./Icon";
-import { Mds01Logo } from "./Mds01Logo";
+import { EpochWorkspaceLogo } from "./brand/EpochWorkspaceLogo";
 
 /** Render the local account boundary with a compact preview of the product flow. */
 export function LoginScreen() {
@@ -52,7 +52,7 @@ export function LoginScreen() {
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         >
           <section className="login-form-column">
-            <Mds01Logo />
+            <EpochWorkspaceLogo />
             <div className="mt-16 max-w-md sm:mt-24">
               <p className="eyebrow">Private research workspace</p>
               <motion.div
@@ -62,7 +62,7 @@ export function LoginScreen() {
                 transition={{ duration: 0.25 }}
               >
                 <h1 className="mt-3 text-[clamp(2rem,5vw,2.8rem)] font-semibold leading-[1.04] tracking-[-0.055em] text-ink">
-                  {registering ? "Create your account" : "Sign in to MDS01"}
+                  {registering ? "Create your account" : "Sign in to Epoch"}
                 </h1>
                 <p className="mt-4 max-w-sm text-[0.96rem] leading-7 text-ink-muted">
                   Your VEEG analyses and video review jobs stay scoped to your
@@ -168,7 +168,7 @@ export function LoginScreen() {
               </p>
             </div>
             <p className="mt-14 text-xs leading-5 text-ink-faint">
-              Local prototype accounts are not email-verified. MDS01 is for
+              Local prototype accounts are not email-verified. Epoch is for
               research review only.
             </p>
           </section>
@@ -178,12 +178,12 @@ export function LoginScreen() {
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.12, duration: 0.5 }}
-            aria-label="MDS01 workflow preview"
+            aria-label="Epoch workflow preview"
           >
             <div className="relative z-10 flex h-full flex-col justify-between p-7 sm:p-10">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="eyebrow text-teal-dark">MDS01 / workflow</p>
+                  <p className="eyebrow text-teal-dark">Epoch / workflow</p>
                   <h2 className="mt-3 max-w-xs text-2xl font-semibold leading-tight tracking-[-0.04em] text-ink">
                     One workspace for protected review.
                   </h2>

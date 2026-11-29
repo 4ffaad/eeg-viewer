@@ -3,14 +3,14 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 export const metadata: Metadata = {
-  applicationName: "MDS01",
+  applicationName: "Epoch",
   title: {
-    default: "MDS01 · VEEG Analysis & Video Privacy",
-    template: "%s · MDS01",
+    default: "Epoch · VEEG Analysis & Video Privacy",
+    template: "%s · Epoch",
   },
   description:
     "A premium research workspace for privacy-aware VEEG analysis and integrated patient-video model review.",
-  authors: [{ name: "MDS01 Project Group" }],
+  authors: [{ name: "Epoch Project Group" }],
   robots: { index: false, follow: false },
 };
 
@@ -21,7 +21,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
         <AppShell>{children}</AppShell>
       </body>

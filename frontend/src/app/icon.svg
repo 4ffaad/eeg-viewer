@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">
-  <title>MDS01 EEG signal</title>
-  <rect width="64" height="64" rx="18" fill="#f4f2f0"/>
-  <path d="M10 36c8.3 0 8.3-16.5 16.5-16.5S34.8 46.5 43 46.5 51.3 29.5 56 29.5" fill="none" stroke="#111318" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="10" cy="36" r="4.5" fill="#1473e6"/>
-  <circle cx="56" cy="29.5" r="4.5" fill="#1473e6"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>Epoch</title><rect width="256" height="256" rx="60" fill="#05070a"/><g transform="translate(128 128) scale(0.72) translate(-128 -128)"><path d="M41 62 H83 V194 H41 A26 26 0 0 1 15 168 V88 A26 26 0 0 1 41 62 Z" fill="#eef2f7"/><path d="M135 62 H215 A26 26 0 0 1 241 88 V168 A26 26 0 0 1 215 194 H135 A26 26 0 0 1 109 168 V88 A26 26 0 0 1 135 62 Z" fill="#4c9aff"/></g></svg>
