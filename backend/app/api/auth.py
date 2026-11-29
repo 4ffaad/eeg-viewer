@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from backend.app.core.config import auth_configuration
+from backend.app.core.edge_trust import client_address
 from backend.app.core.security import (
     AUTH_COOKIE_NAME,
     require_request_origin,
@@ -16,6 +17,7 @@ from backend.app.database.db import get_session
 from backend.app.services.auth_service import (
     InvalidCredentials,
     MAX_PASSWORD_LENGTH,
+    RegistrationClosed,
     SESSION_TTL,
     authenticate_local_user,
     public_user,
@@ -44,8 +46,7 @@ def _require_local_accounts() -> None:
 def _check_auth_attempt(request: Request, kind: str, email: str) -> None:
     """Apply local admission control before expensive password operations."""
 
-    client_host = request.client.host if request.client is not None else "unknown"
-    if not auth_rate_limiter.allow(kind, client_host, email):
+    if not auth_rate_limiter.allow(kind, client_address(request), email):
         raise HTTPException(
             status_code=429,
             detail="Too many authentication attempts. Try again later.",
@@ -92,6 +93,8 @@ def register(
     _check_auth_attempt(request, "register", credentials.email)
     try:
         user = register_user(db, credentials.email, credentials.password)
+    except RegistrationClosed as exc:
+        raise HTTPException(status_code=503, detail=str(exc), headers={"Retry-After": "3600"}) from exc
     except ValueError as exc:
         if "already exists" in str(exc):
             raise HTTPException(status_code=422, detail="Unable to register with these credentials.") from exc

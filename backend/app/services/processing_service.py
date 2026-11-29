@@ -62,7 +62,13 @@ from backend.app.privacy.retention import (
 )
 from backend.app.privacy.signal_projection import obfuscate_signal
 from backend.app.services.explanation_service import build_score_summary
-from backend.app.services.storage_service import SessionStorage
+from backend.app.services.demo_quota import (
+    StorageQuotaExceeded,
+    demo_storage_guard,
+    demo_storage_limits,
+    enforce_demo_processing_headroom,
+)
+from backend.app.services.storage_service import SessionStorage, StorageError
 from backend.app.services.validation_service import ValidationError, validate_edf, validate_eeg
 from backend.app.services.video_sync_service import (
     VideoSyncCryptoError,
@@ -131,6 +137,8 @@ def _safe_error(exc: Exception) -> str:
 
     if isinstance(exc, ValidationError):
         return str(exc)[:500]
+    if isinstance(exc, StorageQuotaExceeded):
+        return str(exc)[:500]
     if isinstance(exc, ValueError):
         return "The EEG input or processing request was invalid."
     if isinstance(exc, RuntimeError):
@@ -138,6 +146,41 @@ def _safe_error(exc: Exception) -> str:
     if isinstance(exc, IntegrityError):
         return "EEG results could not be saved consistently."
     return "Processing failed unexpectedly."
+
+
+def _keeps_retained(session: EEGSession, active: bool) -> bool:
+    return session.retention_policy == "until-deletion" or (
+        not active
+        and session.status in {AnalysisStatus.COMPLETED, AnalysisStatus.COMPLETED_WITH_ERRORS}
+    )
+
+
+def _needs_cleanup(storage: SessionStorage, session: EEGSession, records: list[EEGRecording]) -> bool:
+    """Return whether a finished session still has cleanup work outstanding.
+
+    A retained ``until-deletion`` original or a kept positive-window artifact
+    is not cleanup work. Transient paths in the database, artifacts that must
+    be deleted, and transient files on disk are, including files left behind
+    when a read lease deferred an earlier cleanup.
+    """
+
+    keep_retained = _keeps_retained(session, active=False)
+    keep_original = session.retention_policy == "until-deletion"
+    if session.original_path and not keep_original:
+        return True
+    for record in records:
+        if record.extracted_path or record.deidentified_path or record.preprocessed_path:
+            return True
+        if record.retained_artifact_path and (
+            not keep_retained or record.status == RecordingStatus.FAILED
+        ):
+            return True
+    try:
+        return storage.has_cleanup_work(
+            session.session_id, keep_retained=keep_retained, keep_original=keep_original
+        )
+    except StorageError:
+        return True
 
 
 def _record_has_private_paths(record: EEGRecording) -> bool:
@@ -173,17 +216,19 @@ def sweep_interrupted_sessions(*, reconcile_active: bool = True) -> None:
     storage = SessionStorage()
     with Session(engine) as db:
         sessions = db.exec(select(EEGSession)).all()
+        # One query for every recording instead of one per session, so a sweep
+        # over already-clean retained history costs two statements.
+        records_by_session: dict[int, list[EEGRecording]] = {}
+        for record in db.exec(select(EEGRecording).order_by(EEGRecording.id)).all():
+            records_by_session.setdefault(record.session_db_id, []).append(record)
         for session in sessions:
             if session.id is None:
                 continue
-            records = list_recordings_for_session(db, session.id)
+            records = records_by_session.get(session.id, [])
             active = session.status in _ACTIVE_SESSION_STATUSES
             if active and not reconcile_active:
                 continue
-            has_paths = bool(session.original_path) or any(
-                _record_has_private_paths(record) for record in records
-            )
-            if not active and not has_paths:
+            if not active and not _needs_cleanup(storage, session, records):
                 continue
 
             if active:
@@ -208,11 +253,7 @@ def sweep_interrupted_sessions(*, reconcile_active: bool = True) -> None:
                     attempt.finished_at = _now()
                     db.add(attempt)
 
-            keep_retained = (
-                session.retention_policy == "until-deletion" or not active
-                and session.status
-                in {AnalysisStatus.COMPLETED, AnalysisStatus.COMPLETED_WITH_ERRORS}
-            )
+            keep_retained = _keeps_retained(session, active)
             cleanup_succeeded = True
             try:
                 storage.cleanup_session(session.session_id, keep_retained=keep_retained, keep_original=session.retention_policy == "until-deletion")
@@ -441,6 +482,17 @@ def process_session(session_id: str) -> None:
                 _set_session_status(db, session, AnalysisStatus.VALIDATING, "validation")
                 validation_attempt = _begin_attempt(db, session, ProcessingStage.VALIDATION)
                 archive_path = storage.materialize_archive(session.session_id, Path(session.original_path))
+                if demo_storage_limits() is not None:
+                    # Refuse work whose retained source copies and transient
+                    # files would pass a demo quota; the upload stays retained.
+                    with demo_storage_guard(db):
+                        enforce_demo_processing_headroom(
+                            db,
+                            storage,
+                            session.owner_user_id,
+                            declared_bytes=storage.archive_declared_bytes(archive_path),
+                        )
+                        db.commit()
                 reference_annotations = storage.read_reference_annotations(archive_path)
                 extracted_paths = storage.extract_edfs(session.session_id, archive_path)
                 candidate_events = storage.read_embedded_eeg_events(extracted_paths)

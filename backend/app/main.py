@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
+from fastapi.responses import JSONResponse
 from sqlalchemy import inspect
 from sqlmodel import Session
 
@@ -32,6 +33,7 @@ from backend.app.core.config import (
     auth_configuration,
     validate_public_demo_profile,
 )
+from backend.app.core.edge_trust import edge_request_allowed, validate_edge_secret_configuration
 from backend.app.core.middleware import RequestBodyLimitMiddleware
 from backend.app.core.security import require_api_auth
 from backend.app.database.db import engine
@@ -109,6 +111,7 @@ async def lifespan(_: FastAPI):
         raise RuntimeError("MODEL_RUNTIME must be either 'stub' or 'h5'.")
     mode, _domain, _audience = auth_configuration()
     validate_public_demo_profile()
+    validate_edge_secret_configuration()
     validate_local_research_profile(mode)
     if mode == "local-accounts":
         with Session(engine) as db:
@@ -138,6 +141,10 @@ async def lifespan(_: FastAPI):
     cleanup_tasks.append(asyncio.create_task(draft_retention_loop()))
     cleanup_tasks.append(asyncio.create_task(case_source_report_retention_loop()))
     cleanup_tasks.append(asyncio.create_task(video_privacy_retention_loop()))
+    if APP_ENV == "demo":
+        from backend.app.services.demo_account_service import demo_account_retention_loop
+
+        cleanup_tasks.append(asyncio.create_task(demo_account_retention_loop()))
     if (
         os.environ.get("VIDEO_DETECTION_ENABLED", "false").lower() == "true"
         or CLINICAL_VIDEO_REVIEW_ENABLED
@@ -176,6 +183,19 @@ app.add_middleware(
         "Idempotency-Key",
     ],
 )
+
+
+@app.middleware("http")
+async def require_edge_secret(request: Request, call_next) -> Response:
+    """Reject direct calls to the backend origin when an edge secret is set."""
+
+    if not edge_request_allowed(request):
+        return JSONResponse(
+            status_code=403,
+            content={"detail": "Requests must come through the site."},
+            headers={"Cache-Control": "no-store, private"},
+        )
+    return await call_next(request)
 
 
 @app.middleware("http")

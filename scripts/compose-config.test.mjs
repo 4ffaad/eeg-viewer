@@ -44,8 +44,8 @@ test("merged local research Compose config exposes no writable EEG model mounts"
   const config = JSON.parse(result.stdout);
   assert.equal(
     config.services.backend.environment.VSVIG_ALLOW_LETTERBOX_ADAPTATION,
-    "true",
-    "the local H5 profile must adapt smaller clips to VSViG geometry",
+    "false",
+    "letterbox adaptation is a research opt-in and must stay off by default",
   );
   const modelMounts = config.services.backend.volumes.filter(({ target }) =>
     target === "/opt/eeg-model" || target.startsWith("/opt/eeg-model/"),

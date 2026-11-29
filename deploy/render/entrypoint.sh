@@ -17,9 +17,13 @@ fi
 python -m alembic -c backend/alembic.ini upgrade head
 
 # The Render proxy terminates TLS; trust its forwarded scheme so session
-# cookies are issued with the Secure flag.
+# cookies are issued with the Secure flag. With "*", the client address comes
+# from the leftmost X-Forwarded-For entry, which a caller can forge, so the
+# per-IP auth limit is best-effort only; the global auth limits and
+# DEMO_MAX_ACCOUNTS do not depend on it. Set FORWARDED_ALLOW_IPS to the proxy
+# network once it is known (see docs/security/audit-2026-11.md, SEC-02).
 exec python -m uvicorn backend.app.main:app \
   --host 0.0.0.0 \
   --port "${PORT}" \
   --proxy-headers \
-  --forwarded-allow-ips "*"
+  --forwarded-allow-ips "${FORWARDED_ALLOW_IPS:-*}"

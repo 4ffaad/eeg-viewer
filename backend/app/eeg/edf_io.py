@@ -1,11 +1,37 @@
 """Shared, read-only EDF loading helpers."""
 
+import os
 from pathlib import Path
 
 import numpy as np
 import pyedflib
 
 from backend.app.eeg.contracts import EEGInputContractError, require_model_sampling_rate
+
+
+# Upper bound on samples summed over every EDF channel. Reading holds them as
+# float64 and the later bipolar montage and model windows add roughly twice
+# that again, so 2**27 samples peak near 3 GiB, below the 4 GiB backend limit.
+# At 256 Hz this is about 7 hours of 19-channel EEG. Raise it with memory.
+MAX_EDF_TOTAL_SAMPLES = int(os.getenv("MDS01_MAX_EDF_TOTAL_SAMPLES", str(2**27)))
+if MAX_EDF_TOTAL_SAMPLES <= 0:
+    raise RuntimeError("MDS01_MAX_EDF_TOTAL_SAMPLES must be positive.")
+EDF_TOO_LARGE_MESSAGE = "EDF recording is longer than this service can analyse; split it into shorter files."
+
+
+def require_edf_sample_budget(sample_counts: object) -> int:
+    """Reject an EDF whose declared samples exceed the memory budget.
+
+    Runs on header values only, before any signal data is allocated.
+    """
+
+    counts = np.asarray(sample_counts, dtype=np.int64)
+    if counts.ndim != 1 or counts.size == 0 or np.any(counts < 0):
+        raise EEGInputContractError("EDF sampling information is invalid.")
+    total = int(counts.sum())
+    if total > MAX_EDF_TOTAL_SAMPLES:
+        raise EEGInputContractError(EDF_TOO_LARGE_MESSAGE)
+    return total
 
 
 def reject_discontinuous_edf(edf_path: str | Path) -> None:
@@ -46,10 +72,12 @@ def read_uniform_edf(edf_path: str | Path) -> tuple[np.ndarray, int, list[str]]:
         sample_counts = reader.getNSamples()
         if len(set(sample_counts.tolist())) != 1:
             raise ValueError("Channels have different sample counts.")
+        require_edf_sample_budget(sample_counts)
 
-        signals = np.asarray(
-            [reader.readSignal(channel) for channel in range(reader.signals_in_file)]
-        )
+        # Fill one preallocated array so channels are not held twice.
+        signals = np.empty((reader.signals_in_file, int(sample_counts[0])), dtype=np.float64)
+        for channel in range(reader.signals_in_file):
+            signals[channel] = reader.readSignal(channel)
         return signals, sampling_rate, reader.getSignalLabels()
     finally:
         reader.close()

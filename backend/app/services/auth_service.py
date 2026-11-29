@@ -10,7 +10,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any, cast
 
-from sqlalchemy import delete, inspect
+from sqlalchemy import delete, func, inspect
 from sqlmodel import Session, select
 
 from backend.app.database.models.auth import AuthSession, User
@@ -22,6 +22,7 @@ DEMO_ADMIN_PUBLIC_ID = "USR-DEMO-ADMIN"
 DEFAULT_DEMO_ADMIN_EMAIL = "admin@mds01.com"
 DEMO_ADMIN_DISPLAY_NAME = "Dr. Aisha Rahman (Demo)"
 SESSION_TTL = timedelta(hours=8)
+DEFAULT_DEMO_MAX_ACCOUNTS = 500
 _SCRYPT_N = 2**14
 _SCRYPT_R = 8
 _SCRYPT_P = 1
@@ -30,6 +31,27 @@ _SCRYPT_DKLEN = 64
 
 class InvalidCredentials(ValueError):
     """Raised when a local login cannot be authenticated."""
+
+
+class RegistrationClosed(RuntimeError):
+    """Raised when the public demo has reached its account cap."""
+
+
+def demo_account_cap() -> int | None:
+    """Return the public demo's total account cap, or ``None`` outside the demo."""
+
+    if os.getenv("APP_ENV", "development").strip().lower() != "demo":
+        return None
+    raw = os.getenv("DEMO_MAX_ACCOUNTS", "").strip()
+    if not raw:
+        return DEFAULT_DEMO_MAX_ACCOUNTS
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise RuntimeError("DEMO_MAX_ACCOUNTS must be a positive integer.") from exc
+    if value <= 0:
+        raise RuntimeError("DEMO_MAX_ACCOUNTS must be a positive integer.")
+    return value
 
 
 def normalize_email(value: str) -> str:
@@ -94,6 +116,18 @@ def verify_password(password: str, encoded: str | None) -> bool:
         return False
 
 
+_TIMING_EQUALIZER_HASH: str | None = None
+
+
+def _timing_equalizer_hash() -> str:
+    """Return a per-process scrypt record used only to equalize login timing."""
+
+    global _TIMING_EQUALIZER_HASH
+    if _TIMING_EQUALIZER_HASH is None:
+        _TIMING_EQUALIZER_HASH = hash_password(secrets.token_urlsafe(24))
+    return _TIMING_EQUALIZER_HASH
+
+
 def _new_user_id() -> str:
     return f"USR-{secrets.token_hex(16).upper()}"
 
@@ -105,16 +139,40 @@ def register_user(db: Session, email: str, password: str) -> User:
     validate_password(password)
     if db.exec(select(User).where(User.email == normalized_email)).first() is not None:
         raise ValueError("An account with that email already exists.")
+    password_hash = hash_password(password)
     user = User(
         public_id=_new_user_id(),
         email=normalized_email,
-        password_hash=hash_password(password),
+        password_hash=password_hash,
         display_name=normalized_email.split("@", 1)[0][:80],
     )
-    db.add(user)
-    db.commit()
+    cap = demo_account_cap()
+    if cap is None:
+        db.add(user)
+        db.commit()
+    else:
+        # Bounds disk and CPU use on the open demo independently of client IPs.
+        # Count and insert under one lock so concurrent sign-ups cannot both
+        # pass the check; the commit releases the PostgreSQL advisory lock.
+        from backend.app.services.demo_quota import quota_lock
+
+        with quota_lock(db, "demo-account-cap"):
+            try:
+                if _count_users(db) >= cap:
+                    raise RegistrationClosed("The public demo is not accepting new accounts right now.")
+                db.add(user)
+                db.commit()
+            except BaseException:
+                db.rollback()
+                raise
     db.refresh(user)
     return user
+
+
+def _count_users(db: Session) -> int:
+    """Count accounts that can still sign in; expired demo accounts are disabled or deleted."""
+
+    return int(db.exec(select(func.count()).select_from(User).where(User.active == True)).one())  # noqa: E712
 
 
 def ensure_demo_admin(db: Session) -> User | None:
@@ -168,7 +226,12 @@ def authenticate_local_user(db: Session, email: str, password: str) -> tuple[Use
     except ValueError as exc:
         raise InvalidCredentials("Email or password is incorrect.") from exc
     user = db.exec(select(User).where(User.email == normalized_email, User.auth_provider == "local")).first()
-    if user is None or not user.active or not verify_password(password, user.password_hash):
+    if user is None:
+        # Spend the same scrypt work as a real check so response timing does
+        # not reveal which email addresses have accounts.
+        verify_password(password, _timing_equalizer_hash())
+        raise InvalidCredentials("Email or password is incorrect.")
+    if not user.active or not verify_password(password, user.password_hash):
         raise InvalidCredentials("Email or password is incorrect.")
     raw_token = secrets.token_urlsafe(32)
     auth_session = AuthSession(

@@ -401,8 +401,14 @@ def get_signal(
                 "Content-Encoding": "gzip",
             },
         )
-    except (SignalPreviewUnavailable, StorageError, FileNotFoundError) as exc:
+    except (SignalPreviewUnavailable, StorageError) as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        # OSError text includes the private storage path; never reflect it.
+        raise HTTPException(
+            status_code=404,
+            detail="The retained signal preview is no longer available.",
+        ) from exc
 
 
 @router.get("/recordings/{record_id}/original")

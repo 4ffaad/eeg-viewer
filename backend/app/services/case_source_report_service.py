@@ -179,6 +179,29 @@ def _remove_artifact(artifact_id: str) -> None:
         raise CaseSourceReportStorageError("Private report cleanup failed.") from exc
 
 
+def owner_source_report_bytes(db: Session, owner_user_id: int | None) -> int:
+    """Return the encrypted source-report bytes one owner retains on disk."""
+
+    if owner_user_id is None:
+        return 0
+    root = _private_root(create=False)
+    if not root.exists():
+        return 0
+    total = 0
+    rows = db.exec(select(CaseSourceReport).where(CaseSourceReport.owner_user_id == owner_user_id)).all()
+    for row in rows:
+        for artifact_id in (row.artifact_id, row.cleanup_artifact_id):
+            if not artifact_id:
+                continue
+            try:
+                metadata = _artifact_path(root, artifact_id).lstat()
+            except (FileNotFoundError, CaseSourceReportStorageError):
+                continue
+            if stat.S_ISREG(metadata.st_mode):
+                total += metadata.st_size
+    return total
+
+
 def _read_artifact(artifact_id: str) -> bytes:
     root = _private_root(create=False)
     path = _artifact_path(root, artifact_id)

@@ -609,6 +609,10 @@ async def preflight(
 ):
     """Check clip metadata and opening-window pose readiness without queuing."""
 
+    # Preflight decodes untrusted video, so it shares the standalone-analysis
+    # gate. The public demo can never enable it (validate_public_demo_profile).
+    if os.environ.get("VIDEO_DETECTION_ENABLED", "false").lower() != "true":
+        raise HTTPException(503, "Enable the local video detection runtime using the setup guide.")
     try:
         video = request_video_upload(request)
     except UnsupportedRawUpload as exc:

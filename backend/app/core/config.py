@@ -216,6 +216,15 @@ def validate_public_demo_profile() -> None:
         raise RuntimeError("The public demo cannot enable video detection.")
     if os.getenv("MDS01_CLINICAL_VIDEO_REVIEW_ENABLED", "false").lower() == "true":
         raise RuntimeError("The public demo cannot enable clinical video review.")
+    for name in (
+        "DEMO_MAX_ACCOUNTS",
+        "DEMO_STORAGE_QUOTA_BYTES_PER_ACCOUNT",
+        "DEMO_STORAGE_QUOTA_BYTES_TOTAL",
+        "DEMO_ACCOUNT_TTL_HOURS",
+    ):
+        value = os.getenv(name, "").strip()
+        if value and (not value.isdigit() or int(value) <= 0):
+            raise RuntimeError(f"{name} must be a positive integer.")
 
 
 def ensure_runtime_directories() -> None:

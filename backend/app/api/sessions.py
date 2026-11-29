@@ -26,6 +26,7 @@ from backend.app.services.session_service import (
 )
 from backend.app.services.processing_capacity import processing_capacity
 from backend.app.services.storage_service import SessionStorage, StorageError
+from backend.app.services.demo_quota import StorageQuotaExceeded
 from backend.app.services.case_service import CaseReferenceError
 from backend.app.services.case_source_report_service import CaseSourceReportError
 from backend.app.services.clinical_access_audit import record_clinical_access
@@ -113,6 +114,9 @@ async def upload_session(
     except CaseReferenceError as exc:
         processing_capacity.release()
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except StorageQuotaExceeded as exc:
+        processing_capacity.release()
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
     except StorageError as exc:
         processing_capacity.release()
         raise HTTPException(status_code=503, detail="Private EEG storage is temporarily unavailable.") from exc

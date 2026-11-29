@@ -22,6 +22,15 @@ from backend.app.ml.interface import WindowPrediction, score_crossed_threshold
 from backend.app.privacy.methods import CANONICAL_BASELINE, CANONICAL_COMBINED, canonical_privacy_profile
 
 
+def _stable_sigmoid(value: float) -> float:
+    """Return 1 / (1 + exp(-value)) without overflowing for large ``|value|``."""
+
+    if value >= 0:
+        return 1.0 / (1.0 + math.exp(-value))
+    exponent = math.exp(value)
+    return exponent / (1.0 + exponent)
+
+
 class H5ModelError(RuntimeError):
     """Raised when a real H5 model has not passed its review gate."""
 
@@ -152,7 +161,7 @@ class H5InferenceService:
                 calibration_dataset = str(profile["dataset"])
                 clipped = min(max(score, 1e-6), 1 - 1e-6)
                 logit = math.log(clipped / (1 - clipped))
-                calibrated_probability = 1 / (1 + math.exp(-logit / float(profile["temperature"])))
+                calibrated_probability = _stable_sigmoid(logit / float(profile["temperature"]))
                 score = calibrated_probability
             predictions.append(
                 WindowPrediction(

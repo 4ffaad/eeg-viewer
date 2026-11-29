@@ -5,6 +5,8 @@
 # every restart or redeploy clears accounts, cases and uploads.
 FROM python:3.12-slim
 
+# MDS01_MAX_EDF_TOTAL_SAMPLES fits the 512 MB free instance: about 30 minutes
+# of 18-channel EEG at 256 Hz, roughly 200 MB peak while processing.
 ENV PYTHONPATH=/app \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -19,6 +21,7 @@ ENV PYTHONPATH=/app \
     STORAGE_DIR=/app/backend/storage \
     MAX_UPLOAD_BYTES=104857600 \
     MAX_CONCURRENT_ANALYSES=1 \
+    MDS01_MAX_EDF_TOTAL_SAMPLES=8388608 \
     PORT=10000
 
 RUN apt-get update \

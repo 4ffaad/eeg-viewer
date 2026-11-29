@@ -50,6 +50,11 @@ from backend.app.database.repository import (
     list_upload_drafts_for_owner,
 )
 from backend.app.services.storage_service import SessionStorage, StorageError
+from backend.app.services.demo_quota import (
+    demo_storage_guard,
+    demo_storage_limits,
+    enforce_demo_storage_quota,
+)
 from backend.app.services.case_service import (
     ensure_case_reference,
     legacy_case_id,
@@ -255,7 +260,11 @@ async def create_upload_draft(
         db.add(draft)
         if _pending_draft_bytes(db, storage, owner_user_id) > MAX_PENDING_DRAFT_BYTES:
             raise StorageError("Staged upload storage is full for this account.")
-        db.commit()
+        with demo_storage_guard(db):
+            if demo_storage_limits() is not None:
+                # The flushed draft row and its ciphertext are already counted.
+                enforce_demo_storage_quota(db, storage, owner_user_id)
+            db.commit()
         db.refresh(draft)
         return draft
     except asyncio.CancelledError:
@@ -323,16 +332,21 @@ def finalize_upload_draft(
     )
     commit_attempted = False
     try:
-        original_path = storage.promote_draft(draft.draft_id, session.session_id)
-        session.original_path = str(original_path)
-        if case_id is not None:
-            lock_owner_case_mutations(db, owner_user_id)
-            ensure_case_reference(db, case_id, owner_user_id)
-        db.add(session)
-        db.flush()
-        db.delete(draft)
-        commit_attempted = True
-        db.commit()
+        with demo_storage_guard(db):
+            if demo_storage_limits() is not None:
+                # The staged draft is already counted in the owner's usage, so
+                # check before promotion copies it into the session directory.
+                enforce_demo_storage_quota(db, storage, owner_user_id)
+            original_path = storage.promote_draft(draft.draft_id, session.session_id)
+            session.original_path = str(original_path)
+            if case_id is not None:
+                lock_owner_case_mutations(db, owner_user_id)
+                ensure_case_reference(db, case_id, owner_user_id)
+            db.add(session)
+            db.flush()
+            db.delete(draft)
+            commit_attempted = True
+            db.commit()
     except Exception:
         db.rollback()
         if commit_attempted:
@@ -404,20 +418,28 @@ async def create_session(
     session_id = new_session_id()
     try:
         original_path = await storage.save_upload(session_id, archive)
-        if case_id is not None:
-            lock_owner_case_mutations(db, owner_user_id)
-            ensure_case_reference(db, case_id, owner_user_id)
-        session = EEGSession(
-            owner_user_id=owner_user_id,
-            session_id=session_id,
-            case_id=case_id or new_case_id(),
-            privacy_method=profile,
-            retention_policy="until-deletion",
-            original_filename="",
-            original_path=str(original_path),
-        )
-        db.add(session)
-        db.commit()
+        with demo_storage_guard(db):
+            if demo_storage_limits() is not None:
+                enforce_demo_storage_quota(
+                    db,
+                    storage,
+                    owner_user_id,
+                    incoming_bytes=storage.session_bytes(session_id),
+                )
+            if case_id is not None:
+                lock_owner_case_mutations(db, owner_user_id)
+                ensure_case_reference(db, case_id, owner_user_id)
+            session = EEGSession(
+                owner_user_id=owner_user_id,
+                session_id=session_id,
+                case_id=case_id or new_case_id(),
+                privacy_method=profile,
+                retention_policy="until-deletion",
+                original_filename="",
+                original_path=str(original_path),
+            )
+            db.add(session)
+            db.commit()
         db.refresh(session)
         return session
     except asyncio.CancelledError:

@@ -164,6 +164,43 @@ class SessionStorage:
             raise StorageError("Staged upload storage is invalid.")
         return metadata.st_size
 
+    @staticmethod
+    def _tree_bytes(root: Path) -> int:
+        """Sum regular-file sizes below ``root`` without following symlinks."""
+
+        if root.is_symlink() or not root.is_dir():
+            return 0
+        total = 0
+        for directory, _dirs, files in os.walk(root, followlinks=False):
+            for name in files:
+                try:
+                    metadata = os.lstat(os.path.join(directory, name))
+                except FileNotFoundError:
+                    continue
+                if metadata.st_mode & 0o170000 == 0o100000:
+                    total += metadata.st_size
+        return total
+
+    def archive_declared_bytes(self, archive_path: Path) -> int:
+        """Return the uncompressed size the ZIP's validated members declare."""
+
+        with self._open_bounded_zip(archive_path) as archive:
+            return sum(
+                member.file_size
+                for member in self._validated_archive_members(archive)
+                if not member.is_dir()
+            )
+
+    def session_bytes(self, session_id: str) -> int:
+        """Return the bytes one session retains on disk, without creating it."""
+
+        return self._tree_bytes(self.root / self._safe_session_id(session_id))
+
+    def total_bytes(self) -> int:
+        """Return the bytes retained below the private storage root."""
+
+        return self._tree_bytes(self.root)
+
     def directory(self, session_id: str, name: str) -> Path:
         """Create and return one approved artifact directory.
 
@@ -1081,6 +1118,25 @@ class SessionStorage:
             yield
         finally:
             os.close(descriptor)
+
+    _TRANSIENT_AREAS = ("work", "extracted", "deidentified", "processed", "explanations")
+
+    def has_cleanup_work(self, session_id: str, *, keep_retained: bool, keep_original: bool) -> bool:
+        """Return whether ``cleanup_session`` would remove anything on disk.
+
+        This checks the filesystem itself, so files left behind while a read
+        lease deferred an earlier cleanup are still found and retried.
+        """
+
+        root = self.root / self._safe_session_id(session_id)
+        if root.is_symlink():
+            return True
+        if not root.is_dir():
+            return False
+        if not keep_retained:
+            return True
+        areas = self._TRANSIENT_AREAS if keep_original else ("original", *self._TRANSIENT_AREAS)
+        return any(os.path.lexists(root / name) for name in areas)
 
     def cleanup_session(self, session_id: str, **kwargs) -> None:
         root = self.root / self._safe_session_id(session_id)

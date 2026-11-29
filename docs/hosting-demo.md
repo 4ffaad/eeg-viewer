@@ -24,6 +24,22 @@ The backend refuses to start unless all of these hold:
 Video uploads return `503`. Storage is ephemeral: a restart or redeploy clears
 every account and upload. Never use the demo for real patient data.
 
+The demo also bounds what an open sign-up can cost. Every value below can be
+changed with the environment variable named:
+
+| Limit | Default | Variable |
+|---|---|---|
+| Accounts that can sign in | 500 | `DEMO_MAX_ACCOUNTS` |
+| Account lifetime (cases, drafts and the account are then deleted) | 24 hours | `DEMO_ACCOUNT_TTL_HOURS` |
+| Stored bytes per account (sessions, drafts, reports) | 512 MiB | `DEMO_STORAGE_QUOTA_BYTES_PER_ACCOUNT` |
+| Stored bytes for the whole service | 4 GiB | `DEMO_STORAGE_QUOTA_BYTES_TOTAL` |
+| Login attempts / sign-ups per minute, all clients together | 600 / 60 | `AUTH_GLOBAL_LOGIN_LIMIT_PER_MINUTE`, `AUTH_GLOBAL_REGISTER_LIMIT_PER_MINUTE` |
+| EEG samples per EDF, summed over channels | 8,388,608 | `MDS01_MAX_EDF_TOTAL_SAMPLES` |
+
+Uploads over a storage quota get `413` with a message saying which quota is
+full. Processing that would expand an archive past a quota fails with the same
+message, and the uploaded archive is kept.
+
 ## 1. Deploy the frontend to Vercel (Hobby, free)
 
 1. Import `4ffaad/eeg-viewer` at <https://vercel.com/new>.
@@ -49,6 +65,21 @@ because storage does not persist.
 In Vercel add `DEMO_API_ORIGIN=https://<service>.onrender.com` (Production) and
 redeploy. Open the Vercel URL, choose **Try the demo**, create an account and
 upload a small EDF ZIP.
+
+### Lock the backend to the site (recommended)
+
+The Render URL can be called directly, which bypasses the site and lets a
+caller choose the address the backend rate-limits by. To close that:
+
+1. Generate one secret of at least 32 characters, for example with
+   `openssl rand -hex 32`.
+2. Add it as `EDGE_SHARED_SECRET` in **both** Vercel (Production) and the
+   Render service, then redeploy both.
+
+`frontend/src/proxy.ts` then adds the secret and Vercel's client address to
+every `/api` request. The backend answers `403` to any other request except
+`/health`, and rate-limits by the address Vercel reported. If the secret is set
+on only one side, the site stops working with `403`; set it on both or neither.
 
 ## Free-tier limits
 

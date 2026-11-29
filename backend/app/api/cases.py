@@ -12,6 +12,12 @@ from backend.app.core.security import require_owner_auth
 from backend.app.database.db import get_session
 from backend.app.database.models.auth import User
 from backend.app.api.upload_contracts import pdf_upload_openapi
+from backend.app.services.demo_quota import (
+    StorageQuotaExceeded,
+    demo_storage_guard,
+    enforce_demo_storage_quota,
+)
+from backend.app.services.storage_service import SessionStorage
 from backend.app.services.case_service import (
     get_case,
     list_cases,
@@ -440,19 +446,28 @@ async def put_case_source_report(
         raise HTTPException(429, "Another source report upload is in progress.")
     try:
         pdf_bytes = await _bounded_source_report_body(request)
-        lock_owner_case_mutations(db, owner)
-        _require_owned_case(db, case_id, owner)
-        try:
-            save_case_source_report(
-                db,
-                case_id=case_id,
-                owner_user_id=owner,
-                pdf_bytes=pdf_bytes,
-            )
-        except InvalidCaseSourceReport as exc:
-            raise HTTPException(422, "Submit a valid PDF source report.") from exc
-        except CaseSourceReportError as exc:
-            raise HTTPException(503, "The source report could not be saved.") from exc
+        # Take the demo storage lock before the owner row lock, the same order
+        # as EEG uploads, and hold it until the report is committed.
+        with demo_storage_guard(db):
+            try:
+                enforce_demo_storage_quota(
+                    db, SessionStorage(), owner, incoming_bytes=len(pdf_bytes), already_written=False
+                )
+            except StorageQuotaExceeded as exc:
+                raise HTTPException(413, str(exc)) from exc
+            lock_owner_case_mutations(db, owner)
+            _require_owned_case(db, case_id, owner)
+            try:
+                save_case_source_report(
+                    db,
+                    case_id=case_id,
+                    owner_user_id=owner,
+                    pdf_bytes=pdf_bytes,
+                )
+            except InvalidCaseSourceReport as exc:
+                raise HTTPException(422, "Submit a valid PDF source report.") from exc
+            except CaseSourceReportError as exc:
+                raise HTTPException(503, "The source report could not be saved.") from exc
     finally:
         _SOURCE_REPORT_UPLOAD_SLOTS.release()
 

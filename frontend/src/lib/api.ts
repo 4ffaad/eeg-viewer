@@ -1630,7 +1630,13 @@ function uploadErrorMessage(
     }
     return "Upload rejected (422). Verify the selected files and that the frontend and backend upload contracts match.";
   }
-  if (status === 413) return "The upload exceeds the service size limit.";
+  if (status === 413) {
+    // The backend's 413 text names the limit that was hit (for example the
+    // demo storage quota), so show it when one is supplied.
+    return typeof detail === "string" && detail.trim()
+      ? detail
+      : "The upload exceeds the service size limit.";
+  }
   if (status === 415)
     return "This file format is not supported by the upload service.";
   if (status === 409)

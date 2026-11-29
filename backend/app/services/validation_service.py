@@ -7,7 +7,11 @@ from pathlib import Path
 import pyedflib
 
 from backend.app.eeg.contracts import EEGInputContractError
-from backend.app.eeg.edf_io import reject_discontinuous_edf, validated_edf_sampling_rate
+from backend.app.eeg.edf_io import (
+    reject_discontinuous_edf,
+    require_edf_sample_budget,
+    validated_edf_sampling_rate,
+)
 from backend.app.eeg.io import (
     unsupported_eeg_format_message,
     validate_legacy_nicolet_e,
@@ -88,6 +92,7 @@ def validate_edf(path: Path) -> dict:
             raise ValidationError("EDF channels must use one sample count.")
         if int(sample_counts[0]) <= 0:
             raise ValidationError("EDF sampling information is invalid.")
+        require_edf_sample_budget(sample_counts)
         return {
             "duration_seconds": float(reader.getFileDuration()),
             "sampling_rate": sampling_rate,
