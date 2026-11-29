@@ -1,336 +1,478 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Icon } from "@/components/Icon";
-import { Mds01Logo } from "@/components/Mds01Logo";
+import { IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  ArrowRight02Icon,
+  InformationCircleIcon,
+  PlusSignIcon,
+} from "@hugeicons/core-free-icons";
+import { EpochLogo } from "@/components/brand/EpochLogo";
+import { Button } from "@/components/ui/button";
+import { SlideTextButton } from "@/components/ui/slide-text-button";
+import { CaseFolder } from "@/components/landing/CaseFolder";
+import { ExplodedCase } from "@/components/landing/ExplodedCase";
+import { FlagCompare } from "@/components/landing/FlagCompare";
+import { IntroCurtain } from "@/components/landing/IntroCurtain";
+import { ModuleExplorer } from "@/components/landing/ModuleExplorer";
+import { ProductMock } from "@/components/landing/ProductMock";
+import { SignalField } from "@/components/landing/SignalField";
+
+const sans = Instrument_Sans({
+  subsets: ["latin"],
+  variable: "--font-instrument",
+});
+const mono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-plex-mono",
+});
 
 export const metadata: Metadata = {
-  title: { absolute: "MDS01 · EEG and video review workspace" },
+  title: { absolute: "Epoch · EEG and video review, one window at a time" },
   description:
-    "A research prototype for reviewing EEG recordings and patient video in one private, encrypted case.",
+    "A research workspace for reviewing EEG recordings and patient video in one private, encrypted case. Every flagged window sits next to the signal it came from.",
   robots: { index: true, follow: true },
 };
 
 const SOURCE_URL = "https://github.com/4ffaad/eeg-viewer";
 const IS_DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+const CTA_LABEL = IS_DEMO ? "Try the demo" : "Open the workspace";
+/** Every primary button goes to sign-in, so the hover label says so. */
+const CTA_HOVER = IS_DEMO ? "Sign in to the demo" : "Sign in to Epoch";
 
-const steps = [
-  {
-    title: "Upload a recording",
-    body: "Drop an EDF or legacy Nicolet archive. The original is encrypted the moment it lands and stays scoped to your account.",
-  },
-  {
-    title: "Model-ready windows",
-    body: "The exact 18 bipolar channels are resampled to 256 Hz and cut into four-second windows with a two-second stride.",
-  },
-  {
-    title: "Review flagged windows",
-    body: "Scores sit on a timeline beside the full waveform, so every flag can be checked against the signal it came from.",
-  },
+const NAV = [
+  ["Workspace", "#workspace"],
+  ["Inside a case", "#inside"],
+  ["Privacy", "#privacy"],
+  ["FAQ", "#faq"],
 ] as const;
 
-const features = [
-  {
-    icon: "lock",
-    title: "Encrypted at rest",
-    body: "Archives, recordings and reports are stored with AES-GCM outside the database. Temporary plaintext is removed after each step.",
-  },
-  {
-    icon: "shield",
-    title: "Owner-scoped by design",
-    body: "Every case, waveform, download and result is checked against its owner. Responses never carry filenames or source paths.",
-  },
-  {
-    icon: "video",
-    title: "EEG and video in one case",
-    body: "Camera clips are matched to the EEG source clock by metadata, so playback follows the recording and gaps stay visible.",
-  },
-  {
-    icon: "activity",
-    title: "Honest scores",
-    body: "Uncalibrated outputs are labelled as scores, not probabilities. No flagged window never means a patient is seizure-free.",
-  },
+const FACTS = [
+  ["Originals encrypted at rest", "AES-GCM"],
+  ["Requests checked against their owner", "every one"],
+  ["Filenames or paths in API responses", "0"],
+  ["Temporary plaintext kept after a step", "0"],
+  ["Model input per window", "18 ch · 256 Hz"],
 ] as const;
 
-const stack = [
-  "FastAPI",
-  "PostgreSQL",
-  "Alembic",
-  "Next.js",
-  "TensorFlow H5",
-  "VSViG + OpenPose",
+const FAQS = [
+  [
+    "Is Epoch a medical device?",
+    "No. It is a research prototype. It does not diagnose, and a window without a flag never means a patient is seizure-free.",
+  ],
+  [
+    "What do the scores mean?",
+    "They are uncalibrated model outputs per four-second window, shown as scores rather than probabilities. In the hosted demo they are synthetic development scores.",
+  ],
+  [
+    "Which recordings work?",
+    "EDF archives and legacy Nicolet .e folders. Recordings are resampled to 256 Hz and the exact 18 bipolar channels the model expects.",
+  ],
+  [
+    "Where are files stored?",
+    "Outside the database, encrypted, in a folder scoped to the case. They are kept until the owning account deletes the case.",
+  ],
+  [
+    "Can I upload real patient data to the demo?",
+    "No. The hosted demo is for synthetic or public test files only and resets when it restarts.",
+  ],
 ] as const;
+
+const headingDark =
+  "text-balance text-[clamp(2.1rem,4.8vw,3.4rem)] font-normal leading-[1.04] tracking-[-0.035em] text-[#eef2f7]";
+const headingLight =
+  "text-balance text-[clamp(2.1rem,4.8vw,3.4rem)] font-normal leading-[1.04] tracking-[-0.035em] text-[#0b1220]";
 
 /** Render the public landing page for the hosted demo and project. */
 export default function LandingPage() {
   return (
-    <div className="min-h-dvh bg-canvas text-ink">
+    <div
+      className={`${sans.variable} ${mono.variable} min-h-dvh bg-[#05070a] font-[family-name:var(--font-instrument)] selection:bg-[#4c9aff]/35 selection:text-white text-[#c9d2de] antialiased [--font-mono:var(--font-plex-mono)]`}
+    >
+      <IntroCurtain />
       <a className="skip-link" href="#landing-main">
         Skip to main content
       </a>
 
-      <header className="border-b border-rule">
-        <div className="site-container flex min-h-[4.5rem] items-center justify-between gap-4">
-          <Link href="/" aria-label="MDS01 home">
-            <Mds01Logo context="workspace" />
+      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#05070a]">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
+          <Link
+            href="/"
+            aria-label="Epoch home"
+            className="text-[19px] text-[#eef2f7]"
+          >
+            <EpochLogo animate />
           </Link>
-          <nav className="flex items-center gap-2 sm:gap-4" aria-label="Site">
-            <a
-              className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-ink-muted hover:text-ink sm:inline-flex"
-              href={SOURCE_URL}
-              rel="noreferrer"
-              target="_blank"
-            >
-              Source
-            </a>
-            <Link
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-teal px-4 text-sm font-semibold text-white hover:bg-teal-dark"
-              href="/login"
-            >
-              {IS_DEMO ? "Try the demo" : "Sign in"}
-            </Link>
+          <nav
+            aria-label="Sections"
+            className="hidden gap-1 text-[14px] text-[#8a94a3] md:flex"
+          >
+            {NAV.map(([label, href]) => (
+              <a
+                key={href}
+                href={href}
+                className="rounded-lg px-3 py-2 transition-colors hover:text-[#eef2f7]"
+              >
+                {label}
+              </a>
+            ))}
           </nav>
+          <div className="flex items-center gap-2 text-[14px]">
+            <Button
+              asChild
+              variant="ghost"
+              className="h-9 rounded-full px-3 text-[14px] font-normal text-[#8a94a3] hover:bg-white/5 hover:text-[#eef2f7]"
+            >
+              <Link href="/login">Sign in</Link>
+            </Button>
+            <SlideTextButton
+              href="/login"
+              text={CTA_LABEL}
+              hoverText={CTA_HOVER}
+              variant="light"
+              className="h-9 px-4 text-[14px]"
+            />
+          </div>
         </div>
       </header>
 
-      <main id="landing-main" tabIndex={-1}>
-        <section className="site-container grid gap-12 py-16 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:py-24">
-          <div className="max-w-xl">
-            <p className="eyebrow">Research prototype · EEG and VEEG review</p>
-            <h1 className="mt-4 text-[clamp(2.2rem,5vw,3.4rem)] font-semibold leading-[1.04] tracking-[-0.05em]">
-              Review EEG recordings and patient video in one private case.
+      <main id="landing-main">
+        {/* Hero: the stepping window over faint traces, headline, framed product. */}
+        <section className="relative isolate overflow-hidden">
+          <SignalField className="absolute inset-x-0 top-0 -z-10 h-[34rem] w-full [mask-image:linear-gradient(to_bottom,black_55%,transparent)] sm:h-[38rem]" />
+          <div className="epoch-rise mx-auto max-w-4xl px-5 pb-16 pt-20 text-center sm:pt-28">
+            <h1 className="text-balance text-[clamp(2.7rem,7vw,5rem)] font-normal leading-[1] tracking-[-0.035em] text-[#eef2f7]">
+              EEG review where every flag is{" "}
+              <span className="relative inline-block whitespace-nowrap px-[0.12em]">
+                <span className="epoch-window" aria-hidden />
+                <span className="relative">checkable</span>
+              </span>
             </h1>
-            <p className="mt-6 max-w-lg text-[1.02rem] leading-7 text-ink-muted">
-              MDS01 takes an EEG archive, flags windows for review with a
-              seizure-detection model, and lines them up against the waveform
-              and any synchronised video. Every file stays encrypted and visible
-              only to the account that uploaded it.
+            <p className="mx-auto mt-7 max-w-xl text-pretty text-[18px] leading-7 text-[#8a94a3]">
+              Epoch scores every four-second window of an EEG recording and puts
+              each flag next to the signal and the video it came from, in one
+              private case.
             </p>
-            <div className="mt-9 flex flex-wrap items-center gap-3">
-              <Link
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-teal px-5 text-sm font-semibold text-white hover:bg-teal-dark"
+            <div className="mt-10 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+              <SlideTextButton
                 href="/login"
-              >
-                {IS_DEMO ? "Try the demo" : "Open the workspace"}
-                <Icon name="arrow" className="size-4" />
-              </Link>
-              <a
-                className="inline-flex h-11 items-center rounded-lg border border-rule-strong px-5 text-sm font-semibold text-ink hover:bg-surface-soft"
+                text={CTA_LABEL}
+                hoverText={CTA_HOVER}
+                variant="accent"
+                icon={
+                  <HugeiconsIcon
+                    icon={ArrowRight02Icon}
+                    className="size-4"
+                    strokeWidth={1.8}
+                    aria-hidden
+                  />
+                }
+              />
+              <SlideTextButton
                 href={SOURCE_URL}
-                rel="noreferrer"
-                target="_blank"
-              >
-                Read the source
-              </a>
+                text="Read the source"
+                hoverText="Open on GitHub"
+                variant="ghost"
+              />
             </div>
+            <p className="mt-5 text-[13px] text-[#8a94a3]">
+              Research prototype. Not a medical device.
+            </p>
             {IS_DEMO && (
-              <p className="mt-6 flex max-w-lg gap-2 rounded-xl bg-amber-soft px-4 py-3 text-sm leading-6 text-amber">
-                <Icon name="info" className="mt-0.5 size-4 shrink-0" />
-                <span>
-                  The hosted demo returns synthetic development scores and
-                  resets on restart. Do not upload real patient data.
-                </span>
+              <p className="mx-auto mt-8 flex max-w-md items-start gap-2 rounded-xl border border-[#e3b341]/30 bg-[#e3b341]/10 px-4 py-3 text-left text-[13px] leading-5 text-[#e3b341]">
+                <HugeiconsIcon
+                  icon={InformationCircleIcon}
+                  className="mt-0.5 size-4 shrink-0"
+                  strokeWidth={1.8}
+                  aria-hidden
+                />
+                The hosted demo returns synthetic development scores and resets
+                on restart. Do not upload real patient data.
               </p>
             )}
           </div>
-
-          <figure className="panel p-5 sm:p-6">
-            <SignalIllustration />
-            <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-faint">
-              <span>Illustration · synthetic signal, not patient data</span>
-              <span className="font-mono tabular-nums">
-                4 s windows · 2 s stride
-              </span>
-            </figcaption>
-          </figure>
-        </section>
-
-        <section
-          className="border-y border-rule bg-surface-soft"
-          aria-labelledby="how-heading"
-        >
-          <div className="site-container py-16 lg:py-20">
-            <p className="eyebrow">How it works</p>
-            <h2
-              id="how-heading"
-              className="mt-3 max-w-2xl text-[clamp(1.6rem,3vw,2.2rem)] font-semibold leading-tight tracking-[-0.04em]"
-            >
-              From archive to reviewable evidence in three steps.
-            </h2>
-            <ol className="mt-10 grid gap-8 md:grid-cols-3">
-              {steps.map((step, index) => (
-                <li
-                  key={step.title}
-                  className="border-t border-rule-strong pt-5"
-                >
-                  <span className="font-mono text-sm tabular-nums text-teal">
-                    0{index + 1}
-                  </span>
-                  <h3 className="mt-2 text-lg font-semibold tracking-[-0.02em]">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 text-ink-muted">{step.body}</p>
-                </li>
-              ))}
-            </ol>
+          <div className="epoch-rise mx-auto max-w-5xl px-5 pb-24 [--rise-delay:0.18s]">
+            <CornerFrame>
+              <ProductMock />
+            </CornerFrame>
+            <p className="mt-4 text-center text-[13px] text-[#8a94a3]">
+              Illustration with synthetic signals, not patient data
+            </p>
           </div>
         </section>
 
+        {/* Workspace: selectable module list. */}
         <section
-          className="site-container py-16 lg:py-20"
-          aria-labelledby="features-heading"
+          id="workspace"
+          aria-labelledby="workspace-heading"
+          className="mx-auto max-w-6xl scroll-mt-20 px-5 py-24 sm:py-32"
         >
-          <p className="eyebrow">Built around privacy</p>
-          <h2
-            id="features-heading"
-            className="mt-3 max-w-2xl text-[clamp(1.6rem,3vw,2.2rem)] font-semibold leading-tight tracking-[-0.04em]"
+          <div>
+            <h2 id="workspace-heading" className={`max-w-2xl ${headingDark}`}>
+              Four tools around one recording
+            </h2>
+          </div>
+          <div className="mt-14">
+            <ModuleExplorer />
+          </div>
+        </section>
+
+        {/* Light, blueprint half (Making Software / Wiz). */}
+        <div className="bg-[#f3f5f8] text-[#3a4556] [background-image:linear-gradient(#1f6feb0d_1px,transparent_1px),linear-gradient(90deg,#1f6feb0d_1px,transparent_1px)] [background-size:24px_24px]">
+          <section
+            id="inside"
+            aria-labelledby="inside-heading"
+            className="mx-auto max-w-6xl scroll-mt-20 px-5 py-24 sm:py-32"
           >
-            Clinical data is handled as if it were real, even in a prototype.
-          </h2>
-          <div className="mt-10 grid gap-x-10 gap-y-9 sm:grid-cols-2">
-            {features.map((feature) => (
-              <div key={feature.title} className="flex gap-4">
-                <Icon
-                  name={feature.icon}
-                  className="mt-1 size-5 shrink-0 text-teal"
-                />
-                <div>
-                  <h3 className="font-semibold tracking-[-0.02em]">
-                    {feature.title}
-                  </h3>
-                  <p className="mt-1.5 text-ink-muted">{feature.body}</p>
-                </div>
+            <div className="flex flex-wrap items-end justify-between gap-6">
+              <div>
+                <h2 id="inside-heading" className={`max-w-2xl ${headingLight}`}>
+                  One case, taken apart
+                </h2>
               </div>
-            ))}
+              <p className="max-w-sm text-pretty text-[16px] leading-7">
+                Every case is a stack of layers, from the untouched recording at
+                the bottom to the encryption around all of it. Pick a layer to
+                lift it out.
+              </p>
+            </div>
+            <div className="mt-10">
+              <ExplodedCase />
+            </div>
+          </section>
+
+          <section
+            aria-labelledby="folder-heading"
+            className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-24 sm:pb-32 lg:grid-cols-[1fr_1.1fr]"
+          >
+            <div>
+              <h2 id="folder-heading" className={headingLight}>
+                A patient folder goes in as one private case
+              </h2>
+              <p className="mt-6 max-w-md text-pretty text-[16px] leading-7">
+                Recordings, an optional report and every camera clip land
+                together and are encrypted on arrival. Open the folder to see
+                what a case holds.
+              </p>
+              <dl className="mt-8 grid grid-cols-[7rem_1fr] gap-x-4 text-[15px]">
+                {[
+                  ["Recordings", "EDF archives or Nicolet .e folders"],
+                  ["Scores", "One per four-second window"],
+                  ["Video", "Matched to the recording by clock metadata"],
+                  ["Report", "Optional, visible only to you"],
+                ].map(([term, detail]) => (
+                  <div
+                    key={term}
+                    className="col-span-2 grid grid-cols-subgrid border-t border-[#d5dbe3] py-3"
+                  >
+                    <dt className="font-medium text-[#0b1220]">{term}</dt>
+                    <dd>{detail}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <div className="flex min-h-[26rem] items-center justify-center rounded-3xl border border-[#d5dbe3] bg-white/70">
+              <CaseFolder />
+            </div>
+          </section>
+        </div>
+
+        {/* Privacy guarantees as label/value rows, then the score claim. */}
+        <section
+          id="privacy"
+          aria-labelledby="privacy-heading"
+          className="mx-auto max-w-6xl scroll-mt-20 px-5 py-24 sm:py-32"
+        >
+          <div>
+            <h2 id="privacy-heading" className={`max-w-2xl ${headingDark}`}>
+              Every request is checked against its owner
+            </h2>
+          </div>
+          <div>
+            <dl className="mt-14 border-t border-white/10">
+              {FACTS.map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex items-baseline justify-between gap-6 border-b border-white/10 py-5"
+                >
+                  <dt className="text-[17px] text-[#eef2f7] sm:text-[19px]">
+                    {label}
+                  </dt>
+                  <dd className="font-mono text-[15px] text-[#8cc0ff]">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div className="mt-20 grid items-center gap-10 lg:grid-cols-[1fr_1.2fr]">
+            <div>
+              <h3 className="text-balance text-[clamp(1.6rem,3vw,2.2rem)] font-normal leading-tight tracking-[-0.03em] text-[#eef2f7]">
+                A score is a reason to look, not an answer
+              </h3>
+              <p className="mt-5 max-w-md text-pretty text-[16px] leading-7 text-[#8a94a3]">
+                Uncalibrated outputs are labelled as scores, never
+                probabilities. A recording with no flags is not a clean bill of
+                health, and the waveform is always one click away.
+              </p>
+            </div>
+            <FlagCompare />
           </div>
         </section>
 
         <section
-          className="border-t border-rule"
-          aria-labelledby="stack-heading"
+          id="faq"
+          aria-labelledby="faq-heading"
+          className="mx-auto grid max-w-6xl scroll-mt-20 gap-10 px-5 pb-24 sm:pb-32 lg:grid-cols-[1fr_1.6fr]"
         >
-          <div className="site-container grid gap-8 py-14 lg:grid-cols-[1fr_2fr] lg:items-center">
-            <h2
-              id="stack-heading"
-              className="text-lg font-semibold tracking-[-0.02em]"
-            >
-              Under the hood
+          <div>
+            <h2 id="faq-heading" className={headingDark}>
+              Questions
             </h2>
-            <ul className="flex flex-wrap gap-2">
-              {stack.map((item) => (
-                <li
-                  key={item}
-                  className="rounded-lg border border-rule bg-surface-soft px-3 py-1.5 font-mono text-xs text-ink-muted"
+            <p className="mt-5 max-w-sm text-[16px] leading-7 text-[#8a94a3]">
+              Something else? Open an issue on{" "}
+              <a
+                href={SOURCE_URL}
+                rel="noreferrer"
+                target="_blank"
+                className="text-[#c9d2de] underline decoration-white/20 underline-offset-4 hover:text-[#eef2f7]"
+              >
+                GitHub
+              </a>
+              .
+            </p>
+          </div>
+          <div>
+            <div className="border-t border-white/10">
+              {FAQS.map(([question, answer]) => (
+                <details
+                  key={question}
+                  className="group border-b border-white/10"
                 >
-                  {item}
-                </li>
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[16px] text-[#eef2f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c9aff] [&::-webkit-details-marker]:hidden">
+                    {question}
+                    <HugeiconsIcon
+                      icon={PlusSignIcon}
+                      className="size-4 shrink-0 text-[#8a94a3] transition-transform group-open:rotate-45"
+                      strokeWidth={1.6}
+                      aria-hidden
+                    />
+                  </summary>
+                  <p className="max-w-xl pb-5 text-[15px] leading-7 text-[#8a94a3]">
+                    {answer}
+                  </p>
+                </details>
               ))}
-            </ul>
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-5 pb-20 text-center">
+          <div>
+            <h2 className={headingDark}>
+              Open a case and check the flags yourself
+            </h2>
+            <SlideTextButton
+              href="/login"
+              text={CTA_LABEL}
+              hoverText={CTA_HOVER}
+              variant="accent"
+              className="mt-9 h-12 px-7 text-[16px]"
+              icon={
+                <HugeiconsIcon
+                  icon={ArrowRight02Icon}
+                  className="size-4"
+                  strokeWidth={1.8}
+                  aria-hidden
+                />
+              }
+            />
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-rule">
-        <div className="site-container flex flex-col gap-2 py-8 text-sm text-ink-faint sm:flex-row sm:justify-between">
-          <p>
-            Research use only. MDS01 does not diagnose and is not a medical
-            device.
-          </p>
-          <a
-            className="font-semibold text-ink-muted hover:text-ink"
-            href={SOURCE_URL}
-            rel="noreferrer"
-            target="_blank"
-          >
-            GitHub
-          </a>
+      <footer className="border-t border-white/[0.06]">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 text-sm sm:grid-cols-[1.4fr_1fr_1fr]">
+          <div>
+            <EpochLogo className="text-[18px] text-[#eef2f7]" />
+            <p className="mt-4 max-w-xs leading-6 text-[#8a94a3]">
+              Research use only. Epoch does not diagnose and is not a medical
+              device.
+            </p>
+          </div>
+          <FooterColumn
+            title="Product"
+            links={[
+              [CTA_LABEL, "/login"],
+              ["Inside a case", "#inside"],
+              ["FAQ", "#faq"],
+            ]}
+          />
+          <FooterColumn
+            title="Project"
+            links={[
+              ["Source code", SOURCE_URL],
+              ["Documentation", `${SOURCE_URL}/tree/main/docs`],
+              ["Report an issue", `${SOURCE_URL}/issues`],
+            ]}
+          />
         </div>
       </footer>
     </div>
   );
 }
 
-/** Draw a deterministic, clearly synthetic multichannel trace with one flag. */
-function SignalIllustration() {
-  const channels = ["Fp1-F7", "F7-T7", "T7-P7", "P7-O1", "Fp2-F8", "F8-T8"];
-  const width = 560;
-  const rowHeight = 44;
-  const height = channels.length * rowHeight + 28;
-  const labelWidth = 64;
-
-  function trace(row: number) {
-    const mid = row * rowHeight + rowHeight / 2;
-    const points: string[] = [];
-    for (let x = 0; x <= width - labelWidth; x += 4) {
-      const inFlag = x > 260 && x < 380;
-      const amp = inFlag ? 13 : 5;
-      const y =
-        mid +
-        amp * Math.sin(x / (inFlag ? 6 : 11) + row * 1.7) +
-        2.4 * Math.sin(x / 3.1 + row);
-      points.push(`${labelWidth + x},${y.toFixed(1)}`);
-    }
-    return points.join(" ");
-  }
-
+/** Thin frame with corner ticks around a product visual (Rho-style). */
+function CornerFrame({ children }: { children: React.ReactNode }) {
+  const tick = "absolute size-3 border-[#4c9aff]";
   return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      className="h-auto w-full"
-      role="img"
-      aria-label="Synthetic six-channel EEG trace with one highlighted review window"
-    >
-      <rect
-        x={labelWidth + 260}
-        y={0}
-        width={120}
-        height={height - 28}
-        rx={8}
-        fill="#f3e8d2"
+    <div className="relative p-3 sm:p-4">
+      <span className={`${tick} left-0 top-0 border-l border-t`} aria-hidden />
+      <span className={`${tick} right-0 top-0 border-r border-t`} aria-hidden />
+      <span
+        className={`${tick} bottom-0 left-0 border-b border-l`}
+        aria-hidden
       />
-      {channels.map((channel, row) => (
-        <g key={channel}>
-          <text
-            x={0}
-            y={row * rowHeight + rowHeight / 2 + 4}
-            className="fill-ink-faint font-mono"
-            fontSize={11}
-          >
-            {channel}
-          </text>
-          <polyline
-            points={trace(row)}
-            fill="none"
-            stroke="#47566b"
-            strokeWidth={1.3}
-            strokeLinejoin="round"
-          />
-        </g>
-      ))}
-      <line
-        x1={labelWidth}
-        x2={width}
-        y1={height - 20}
-        y2={height - 20}
-        stroke="#cbd2dd"
+      <span
+        className={`${tick} bottom-0 right-0 border-b border-r`}
+        aria-hidden
       />
-      <rect
-        x={labelWidth + 260}
-        y={height - 24}
-        width={120}
-        height={8}
-        rx={4}
-        fill="#3978bd"
-      />
-      <text
-        x={labelWidth + 320}
-        y={height - 2}
-        textAnchor="middle"
-        className="fill-amber"
-        fontSize={11}
-        fontWeight={600}
-      >
-        Flagged for review
-      </text>
-    </svg>
+      {children}
+    </div>
+  );
+}
+
+function FooterColumn({
+  title,
+  links,
+}: {
+  title: string;
+  links: readonly (readonly [string, string])[];
+}) {
+  return (
+    <div>
+      <p className="text-[#eef2f7]">{title}</p>
+      <ul className="mt-4 space-y-2.5">
+        {links.map(([label, href]) => (
+          <li key={label}>
+            {href.startsWith("http") ? (
+              <a
+                href={href}
+                rel="noreferrer"
+                target="_blank"
+                className="text-[#8a94a3] hover:text-[#eef2f7]"
+              >
+                {label}
+              </a>
+            ) : (
+              <Link href={href} className="text-[#8a94a3] hover:text-[#eef2f7]">
+                {label}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
