@@ -5,7 +5,7 @@ import { createContext, useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Icon } from "./Icon";
-import { Mds01Logo } from "./Mds01Logo";
+import { EpochWorkspaceLogo } from "./brand/EpochWorkspaceLogo";
 import { NavLink } from "./NavLink";
 import { getCurrentUser, logoutAccount } from "@/lib/api";
 import type { AuthUser } from "@/lib/types";
@@ -102,7 +102,22 @@ function WorkspaceAccount({
   );
 }
 
-/** Provide the shared MDS01 workspace chrome and persistent privacy boundary. */
+/** Top-level routes that belong to the signed-in workspace. */
+const WORKSPACE_ROUTES = [
+  "/analysis",
+  "/cases",
+  "/dashboard",
+  "/patient-intake",
+  "/recordings",
+  "/results",
+  "/sessions",
+  "/upload",
+  "/video-detection",
+  "/video-privacy",
+  "/video-reviews",
+] as const;
+
+/** Provide the shared Epoch workspace chrome and persistent privacy boundary. */
 export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [authStatus, setAuthStatus] = useState<
@@ -118,8 +133,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isUpload = pathname === "/upload";
   const isDashboard = pathname.startsWith("/dashboard");
   const isLogin = pathname === "/login";
-  // The landing page is public: no session check, redirect, or workspace chrome.
-  const isPublic = pathname === "/";
+  // Only real workspace routes need a session. The landing page and unknown
+  // URLs (which render the 404 page) skip the session check, the login
+  // redirect and the workspace chrome.
+  const isWorkspaceRoute = WORKSPACE_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
+  const isPublic = !isLogin && !isWorkspaceRoute;
   const logoContext = isVideoDetection
     ? "detection"
     : isUpload
@@ -128,12 +148,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         ? "workspace"
         : "eeg";
   const logoLabel = isVideoDetection
-    ? "MDS01 video detection"
+    ? "Epoch video detection"
     : isUpload
-      ? "MDS01 patient review"
+      ? "Epoch patient review"
       : isDashboard
-        ? "MDS01 analysis workspace"
-        : "MDS01 EEG analysis";
+        ? "Epoch analysis workspace"
+        : "Epoch EEG analysis";
 
   useEffect(() => {
     if (isPublic) return;
@@ -221,9 +241,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/dashboard"
               className="inline-flex min-h-11 items-center rounded-lg focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2"
-              aria-label="MDS01 research workspace"
+              aria-label="Epoch research workspace"
             >
-              <Mds01Logo context="workspace" />
+              <EpochWorkspaceLogo context="workspace" />
             </Link>
           </div>
           <div className="flex-1 overflow-y-auto px-3 py-6">
@@ -252,7 +272,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-label={logoLabel}
                 onClick={() => setMenuOpen(false)}
               >
-                <Mds01Logo context={logoContext} />
+                <EpochWorkspaceLogo context={logoContext} />
               </Link>
               <Button
                 variant="outline"
@@ -310,7 +330,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <footer className="mt-auto shrink-0 border-t border-rule">
             <div className="site-container flex flex-col justify-between gap-2 py-5 text-xs leading-5 text-ink-faint sm:flex-row">
               <p>
-                {isUpload ? "MDS01 · Patient review" : "MDS01 · Research only"}
+                {isUpload ? "Epoch · Patient review" : "Epoch · Research only"}
               </p>
               <p>
                 {isUpload

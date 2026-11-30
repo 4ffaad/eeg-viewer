@@ -2,7 +2,7 @@ import { VideoDetectionUploadScreen } from "@/components/VideoDetectionScreen";
 import { VideoDetectionHistoryScreen } from "@/components/VideoDetectionHistoryScreen";
 import { WorkspaceViewTransition } from "@/components/WorkspaceViewTransition";
 
-export const metadata = { title: "Video workspace | MDS01" };
+export const metadata = { title: "Video workspace" };
 
 export default async function VideoDetectionPage({
   searchParams,
