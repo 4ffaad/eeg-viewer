@@ -446,10 +446,11 @@ class DemoStorageQuotaTests(unittest.TestCase):
 class StorageQuotaRouteTests(_OverrideMixin):
     def test_direct_upload_returns_413_with_the_quota_message(self) -> None:
         error = demo_quota.StorageQuotaExceeded(demo_quota.ACCOUNT_STORAGE_FULL_MESSAGE, scope="account")
-        with patch("backend.app.api.sessions.create_session", new=AsyncMock(side_effect=error)), patch(
-            "backend.app.api.sessions.processing_capacity"
-        ) as capacity:
-            capacity.reserve.return_value = True
+        with patch("backend.app.services.submission_service.create_session", new=AsyncMock(side_effect=error)), patch(
+            "backend.app.services.submission_service.processing_capacity.reserve", return_value=True
+        ), patch(
+            "backend.app.services.submission_service.processing_capacity.release"
+        ) as release:
             response = self.client.post(
                 "/api/sessions/upload",
                 content=b"PK\x03\x04synthetic",
@@ -458,7 +459,7 @@ class StorageQuotaRouteTests(_OverrideMixin):
 
         self.assertEqual(response.status_code, 413, response.text)
         self.assertEqual(response.json()["detail"], demo_quota.ACCOUNT_STORAGE_FULL_MESSAGE)
-        capacity.release.assert_called()
+        release.assert_called_once_with()
 
 
 if __name__ == "__main__":

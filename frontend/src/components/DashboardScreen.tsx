@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { getCases, getSessions } from "@/lib/api";
+import { getCases, getSessions, toDisplayStatus } from "@/lib/api";
 import { listDetections, type DetectionJob } from "@/lib/video-detection";
 import type { CaseSummary } from "@/lib/types";
+import { useActiveRefresh } from "@/hooks/useActiveRefresh";
 import { Icon } from "./Icon";
 import { WorkspaceUserContext } from "./AppShell";
 
@@ -41,74 +42,48 @@ export function DashboardScreen() {
   const [cases, setCases] = useState<RecentCase[]>([]);
   const [eegSessionCount, setEegSessionCount] = useState(0);
   const [videoJobs, setVideoJobs] = useState<DetectionJob[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const requestNumber = useRef(0);
-  const requestController = useRef<AbortController | null>(null);
-
-  const refresh = useCallback(async () => {
-    requestController.current?.abort();
-    const controller = new AbortController();
-    requestController.current = controller;
-    const currentRequest = ++requestNumber.current;
-
-    try {
-      const [caseItems, sessions, { jobs }] = await Promise.all([
-        getCases(controller.signal),
-        getSessions(controller.signal),
-        listDetections(controller.signal),
-      ]);
-      if (controller.signal.aborted || currentRequest !== requestNumber.current)
-        return;
-      setCases(
-        [...caseItems]
-          .sort(
-            (left, right) =>
-              Date.parse(right.latestCreatedAt) -
-              Date.parse(left.latestCreatedAt),
-          )
-          .map(({ caseId, modalities, latestCreatedAt, status }) => ({
-            caseId,
-            modalities,
-            latestCreatedAt,
-            status,
-          })),
-      );
-      setEegSessionCount(sessions.length);
-      setVideoJobs(jobs);
-      setError(null);
-    } catch (loadError) {
-      if (
-        controller.signal.aborted ||
-        (loadError instanceof DOMException && loadError.name === "AbortError")
+  const load = useCallback(async (signal: AbortSignal) => {
+    const [caseItems, sessions, { jobs }] = await Promise.all([
+      getCases(signal),
+      getSessions(signal),
+      listDetections(signal),
+    ]);
+    if (signal.aborted) return false;
+    setCases(
+      [...caseItems]
+        .sort(
+          (left, right) =>
+            Date.parse(right.latestCreatedAt) -
+            Date.parse(left.latestCreatedAt),
+        )
+        .map(({ caseId, modalities, latestCreatedAt, status }) => ({
+          caseId,
+          modalities,
+          latestCreatedAt,
+          status,
+        })),
+    );
+    setEegSessionCount(sessions.length);
+    setVideoJobs(jobs);
+    return (
+      caseItems.some((item) => item.status === "processing") ||
+      sessions.some((item) =>
+        ["queued", "processing"].includes(toDisplayStatus(item.status)),
+      ) ||
+      jobs.some(
+        (job) =>
+          ["queued", "processing"].includes(job.status) ||
+          ["metadata_pending", "metadata_checking", "processing"].includes(
+            job.playback_status ?? "",
+          ),
       )
-        return;
-      if (currentRequest !== requestNumber.current) return;
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : "Dashboard data could not be loaded.",
-      );
-    } finally {
-      if (
-        !controller.signal.aborted &&
-        currentRequest === requestNumber.current
-      )
-        setLoading(false);
-      if (requestController.current === controller)
-        requestController.current = null;
-    }
+    );
   }, []);
-
-  useEffect(() => {
-    const initialLoad = window.setTimeout(() => void refresh(), 0);
-    return () => {
-      window.clearTimeout(initialLoad);
-      requestNumber.current += 1;
-      requestController.current?.abort();
-    };
-  }, [refresh]);
+  const { loading, slow, error, refresh } = useActiveRefresh(
+    load,
+    "Dashboard data could not be loaded.",
+  );
 
   const linkedCaseIds = new Set(
     videoJobs.flatMap((job) =>
@@ -281,7 +256,9 @@ export function DashboardScreen() {
           </div>
         ) : loading ? (
           <p className="px-5 py-6 text-sm text-ink-muted" role="status">
-            Loading records…
+            {slow
+              ? "The server is taking longer to respond. It may be starting up; your records will appear when it responds."
+              : "Loading records…"}
           </p>
         ) : recentCases.length === 0 ? (
           <p className="px-5 py-6 text-sm text-ink-muted" role="status">

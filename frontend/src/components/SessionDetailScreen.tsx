@@ -235,7 +235,9 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
             <p className="border-t border-rule px-5 py-3 text-xs text-ink-muted sm:px-7">
               Current stage:{" "}
               <span className="font-semibold text-ink">
-                {session.currentStage}
+                {session.currentStage === "preparing_waveform"
+                  ? "Preparing waveform"
+                  : session.currentStage}
               </span>
             </p>
           )}

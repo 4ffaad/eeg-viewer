@@ -56,6 +56,8 @@ jobs:
       # The "mobile" project emulates an iPhone, which runs in WebKit.
       - run: npx playwright install --with-deps chromium webkit
         working-directory: frontend
+      - run: npm run test:e2e:waveform
+        working-directory: frontend
       - run: npm run test:e2e
         working-directory: frontend
         env:

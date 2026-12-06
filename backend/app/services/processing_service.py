@@ -215,6 +215,12 @@ def sweep_interrupted_sessions(*, reconcile_active: bool = True) -> None:
         return
     storage = SessionStorage()
     with Session(engine) as db:
+        if reconcile_active:
+            # In-process preparation cannot survive a restart; preserve sources for retry.
+            db.exec(update(EEGRecording).where(
+                EEGRecording.waveform_state == "preparing"
+            ).values(waveform_state="failed"))
+            db.commit()
         sessions = db.exec(select(EEGSession)).all()
         # One query for every recording instead of one per session, so a sweep
         # over already-clean retained history costs two statements.
@@ -225,6 +231,13 @@ def sweep_interrupted_sessions(*, reconcile_active: bool = True) -> None:
             if session.id is None:
                 continue
             records = records_by_session.get(session.id, [])
+            from backend.app.services.waveform_service import cleanup_incomplete_waveforms
+            for record in records:
+                if record.waveform_state == "failed" and record.original_artifact_path:
+                    try:
+                        cleanup_incomplete_waveforms(storage, session, record, db=db)
+                    except (StorageError, OSError):
+                        LOGGER.warning("Incomplete waveform cleanup deferred; retrying later.")
             active = session.status in _ACTIVE_SESSION_STATUSES
             if active and not reconcile_active:
                 continue
@@ -253,40 +266,57 @@ def sweep_interrupted_sessions(*, reconcile_active: bool = True) -> None:
                     attempt.finished_at = _now()
                     db.add(attempt)
 
-            keep_retained = _keeps_retained(session, active)
-            cleanup_succeeded = True
+            _reconcile_session_cleanup(
+                db, storage, session, records, keep_retained=_keeps_retained(session, active)
+            )
+
+
+def _reconcile_session_cleanup(
+    db: Session, storage: SessionStorage, session: EEGSession,
+    records: list[EEGRecording], *, keep_retained: bool,
+) -> None:
+    """Persist cleanup only after removal succeeds; preserve deferred read leases."""
+    cleanup_succeeded = True
+    try:
+        cleanup_succeeded = storage.cleanup_session(
+            session.session_id, keep_retained=keep_retained,
+            keep_original=session.retention_policy == "until-deletion",
+        ) is not False
+    except Exception:
+        cleanup_succeeded = False
+        LOGGER.warning("EEG private cleanup unavailable; retrying later.")
+    for record in records:
+        if record.retained_artifact_path and (
+            not keep_retained or record.status == RecordingStatus.FAILED
+        ):
             try:
-                storage.cleanup_session(session.session_id, keep_retained=keep_retained, keep_original=session.retention_policy == "until-deletion")
+                storage.delete_retained_artifact(Path(record.retained_artifact_path))
             except Exception:
                 cleanup_succeeded = False
-                LOGGER.warning("EEG private cleanup unavailable; retrying later.")
+            else:
+                record.retained_artifact_path = None
+        if cleanup_succeeded:
+            record.extracted_path = None
+            record.deidentified_path = None
+            record.preprocessed_path = None
+        db.add(record)
+    if cleanup_succeeded:
+        if session.retention_policy != "until-deletion":
+            session.original_path = ""
+        if session.current_stage == "cleanup":
+            session.current_stage = None
+            if session.error_message == _CLEANUP_ERROR:
+                session.error_message = None
+    else:
+        session.current_stage = "cleanup"
+        session.error_message = _CLEANUP_ERROR
+    db.add(session)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        LOGGER.warning("EEG cleanup state could not be persisted; retrying later.")
 
-            for record in records:
-                if record.retained_artifact_path and (
-                    not keep_retained or record.status == RecordingStatus.FAILED
-                ):
-                    try:
-                        storage.delete_retained_artifact(Path(record.retained_artifact_path))
-                    except Exception:
-                        cleanup_succeeded = False
-                    else:
-                        record.retained_artifact_path = None
-                if cleanup_succeeded:
-                    record.extracted_path = None
-                    record.deidentified_path = None
-                    record.preprocessed_path = None
-                db.add(record)
-            if cleanup_succeeded and session.retention_policy != "until-deletion":
-                session.original_path = ""
-            elif not cleanup_succeeded and not active:
-                session.current_stage = "cleanup"
-                session.error_message = _CLEANUP_ERROR
-            db.add(session)
-            try:
-                db.commit()
-            except Exception:
-                db.rollback()
-                LOGGER.warning("EEG cleanup state could not be persisted; retrying later.")
 
 
 async def eeg_retention_loop() -> None:
@@ -622,6 +652,15 @@ def process_session(session_id: str) -> None:
                     db.add(failed_record)
                     db.commit()
 
+            from backend.app.services.waveform_service import prepare_waveform
+            for record in records:
+                if record.original_artifact_path and record.duration_seconds:
+                    session.current_stage = "preparing_waveform"
+                    db.add(session)
+                    db.commit()
+                    if not prepare_waveform(db, session, record, storage, source_path=Path(record.extracted_path) if record.extracted_path else None):
+                        any_errors = True
+
             final_status = (
                 AnalysisStatus.COMPLETED_WITH_ERRORS
                 if any_errors
@@ -652,33 +691,13 @@ def process_session(session_id: str) -> None:
             # A failed flush leaves SQLAlchemy unusable until rollback. Clear
             # that state before touching private storage or querying records.
             db.rollback()
-            cleanup_succeeded = True
-            try:
-                storage.cleanup_session(session_id, keep_retained=True, keep_original=session.retention_policy == "until-deletion")
-            except Exception:
-                cleanup_succeeded = False
-                LOGGER.warning("EEG private cleanup unavailable; retrying later.")
-            db.rollback()
             current_session = get_session_by_public_id(db, session_id)
             if current_session is None or current_session.id is None:
                 return
-            if cleanup_succeeded:
-                if current_session.retention_policy != "until-deletion":
-                    current_session.original_path = ""
-                for record in list_recordings_for_session(db, current_session.id):
-                    record.extracted_path = None
-                    record.preprocessed_path = None
-                    record.deidentified_path = None
-                    db.add(record)
-            else:
-                current_session.current_stage = "cleanup"
-                current_session.error_message = _CLEANUP_ERROR
-            db.add(current_session)
-            try:
-                db.commit()
-            except Exception:
-                db.rollback()
-                LOGGER.warning("EEG cleanup state could not be persisted; retrying later.")
+            _reconcile_session_cleanup(
+                db, storage, current_session,
+                list_recordings_for_session(db, current_session.id), keep_retained=True,
+            )
 
 
 def _process_record(

@@ -6,7 +6,7 @@ import gzip
 import json
 import math
 from pathlib import Path
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import BackgroundTasks, APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from sqlmodel import Session
 
@@ -430,3 +430,48 @@ def download_original(record_id: str, db: Session = Depends(get_session),
         return original_response(storage, session.session_id, artifact, f"{record.record_id}.{suffix}")
     except (StorageError, FileNotFoundError):
         raise HTTPException(404, "Original recording is unavailable.")
+
+
+@router.get("/recordings/{record_id}/signal/overview")
+def get_waveform_overview(
+    record_id: str, db: Session = Depends(get_session),
+    current_user: User = Depends(require_owner_auth),
+) -> dict:
+    """Return preparation state and a clearly reduced-resolution owner overview."""
+    from backend.app.services.waveform_service import read_waveform_overview
+    record = _get_record(db, record_id, owner_id(current_user))
+    _audit_record_access(db, current_user, record, "waveform_view")
+    session = get_session_by_database_id(db, record.session_db_id, owner_id(current_user))
+    if session is None:
+        raise HTTPException(404, "Recording session was not found.")
+    if not ENABLE_SIGNAL_PREVIEW:
+        raise HTTPException(404, "Waveform access is disabled.")
+    if record.waveform_state != "ready":
+        return {"state": record.waveform_state, "overview": None}
+    try:
+        with SessionStorage().read_lease(session.session_id):
+            return {"state": "ready", "overview": read_waveform_overview(session, record, SessionStorage())}
+    except (StorageError, ValueError, OSError) as exc:
+        raise HTTPException(404, "The prepared waveform is unavailable.") from exc
+
+
+@router.post("/recordings/{record_id}/signal/prepare", status_code=202)
+def prepare_waveform_view(
+    record_id: str, background_tasks: BackgroundTasks,
+    db: Session = Depends(get_session), current_user: User = Depends(require_owner_auth),
+) -> dict:
+    """Explicitly prepare historical sources without running inference again."""
+    from backend.app.services.waveform_jobs import (
+        schedule_waveform_preparation, WaveformPreparationConflict,
+    )
+    record = _get_record(db, record_id, owner_id(current_user))
+    session = get_session_by_database_id(db, record.session_db_id, owner_id(current_user))
+    if session is None:
+        raise HTTPException(404, "Recording session was not found.")
+    if not ENABLE_SIGNAL_PREVIEW:
+        raise HTTPException(404, "Waveform access is disabled.")
+    try:
+        schedule_waveform_preparation(db, record, session, background_tasks)
+    except WaveformPreparationConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return {"state": record.waveform_state, "overview": None}
