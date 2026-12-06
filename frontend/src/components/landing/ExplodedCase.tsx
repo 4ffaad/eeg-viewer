@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
@@ -8,21 +8,21 @@ import { motion, useReducedMotion } from "motion/react";
  * Blueprint-style exploded view of one Epoch case, drawn as isometric plates.
  * Each plate is a 200×200 plane mapped to the screen with an isometric matrix,
  * so its contents are plain 2D drawings. Plates start stacked and separate
- * when the figure scrolls into view; hovering or focusing a label lifts it.
+ * when the figure scrolls into view. The layer list beside the figure picks
+ * which plate is lifted.
  */
 
 const COS = 0.866;
 const SIN = 0.5;
 const SIZE = 200;
 const CX = 430;
-const GAP = 128;
+const GAP = 100;
 const TOP = 70;
 
 type Layer = {
   id: string;
   label: string;
   note: string;
-  side: "left" | "right";
   draw: (active: boolean) => ReactNode;
 };
 
@@ -49,7 +49,6 @@ const LAYERS: Layer[] = [
     id: "envelope",
     label: "Encrypted envelope",
     note: "AES-GCM, outside the database",
-    side: "right",
     draw: () => (
       <>
         <rect x="16" y="16" width="168" height="168" rx="10" />
@@ -62,7 +61,6 @@ const LAYERS: Layer[] = [
     id: "video",
     label: "Camera clips",
     note: "matched to the EEG clock",
-    side: "left",
     draw: () => (
       <>
         {[22, 82, 142].map((x) => (
@@ -78,7 +76,6 @@ const LAYERS: Layer[] = [
     id: "scores",
     label: "Flagged windows",
     note: "development scores, for review",
-    side: "right",
     draw: (active) => (
       <>
         {[18, 26, 20, 34, 30, 92, 128, 104, 40, 24, 18, 28].map((h, i) => (
@@ -100,7 +97,6 @@ const LAYERS: Layer[] = [
     id: "windows",
     label: "4 s windows",
     note: "2 s stride, 50% overlap",
-    side: "left",
     draw: () => (
       <>
         {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -120,7 +116,6 @@ const LAYERS: Layer[] = [
     id: "channels",
     label: "18 bipolar channels",
     note: "resampled to 256 Hz",
-    side: "right",
     draw: () => (
       <>
         {CHANNEL_PATHS.map((d, i) => (
@@ -133,7 +128,6 @@ const LAYERS: Layer[] = [
     id: "recording",
     label: "Source recording",
     note: "EDF or Nicolet, kept whole",
-    side: "left",
     draw: () => (
       <>
         <path d="M14 40 H70 L82 26 H186 V186 H14 Z" />
@@ -149,166 +143,128 @@ function project(x: number, y: number, top: number) {
   return { x: CX + (x - y) * COS, y: top + (x + y) * SIN };
 }
 
-export function ExplodedCase() {
+export function ExplodedCase({ intro }: { intro?: ReactNode }) {
   const reduce = useReducedMotion();
   const [active, setActive] = useState<string>("scores");
-  const [narrow, setNarrow] = useState(false);
   const height = TOP + GAP * (LAYERS.length - 1) + SIZE + 40;
-  const current = LAYERS.find((layer) => layer.id === active) ?? LAYERS[0];
-
-  // On phones the side labels would render at ~4 px: crop to the plates and
-  // describe the selected layer in HTML under the figure instead.
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 767px)");
-    const update = () => setNarrow(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
 
   return (
-    <figure className="mx-auto w-full max-w-4xl">
-      <svg
-        viewBox={narrow ? `236 40 388 ${height - 40}` : `0 0 860 ${height}`}
-        className="h-auto w-full"
-        role="img"
-        aria-label="Exploded view of an Epoch case. From top to bottom: encrypted envelope, camera clips, flagged windows, four-second windows, 18 bipolar channels and the source recording."
-      >
-        {/* Alignment guides through the plate corners. */}
-        <g stroke={ink} strokeOpacity="0.35" strokeDasharray="3 6">
-          <path
-            d={`M${CX - SIZE * COS} ${TOP + SIZE * SIN} V${height - 40 - SIZE / 2 + 6}`}
-          />
-          <path
-            d={`M${CX + SIZE * COS} ${TOP + SIZE * SIN} V${height - 40 - SIZE / 2 + 6}`}
-          />
-          <path d={`M${CX} ${TOP + SIZE} V${height - 34}`} />
-        </g>
+    <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
+      <figure className="mx-auto w-full max-w-md lg:max-w-none">
+        <svg
+          viewBox={`236 40 388 ${height - 40}`}
+          className="mx-auto h-auto max-h-[30rem] w-full lg:max-h-[44rem]"
+          role="img"
+          aria-label="Exploded view of an Epoch case. From top to bottom: encrypted envelope, camera clips, flagged windows, four-second windows, 18 bipolar channels and the source recording."
+        >
+          {/* Alignment guides through the plate corners. */}
+          <g stroke={ink} strokeOpacity="0.35" strokeDasharray="3 6">
+            <path
+              d={`M${CX - SIZE * COS} ${TOP + SIZE * SIN} V${height - 40 - SIZE / 2 + 6}`}
+            />
+            <path
+              d={`M${CX + SIZE * COS} ${TOP + SIZE * SIN} V${height - 40 - SIZE / 2 + 6}`}
+            />
+            <path d={`M${CX} ${TOP + SIZE} V${height - 34}`} />
+          </g>
 
-        {/* Paint bottom-up so each upper plate sits over the one below. */}
-        {LAYERS.map((layer, index) => ({ layer, index }))
-          .reverse()
-          .map(({ layer, index }) => {
-            const top = TOP + index * GAP;
-            const stacked =
-              TOP +
-              (LAYERS.length - 1) * GAP -
-              (LAYERS.length - 1 - index) * 10;
-            const isActive = layer.id === active;
-            const corner =
-              layer.side === "left"
-                ? project(0, SIZE, top)
-                : project(SIZE, 0, top);
-            const labelX = layer.side === "left" ? 18 : 842;
-            return (
-              <motion.g
-                key={layer.id}
-                initial={reduce ? false : { y: stacked - top }}
-                whileInView={{ y: 0 }}
-                viewport={{ once: true, amount: 0.35 }}
-                transition={{
-                  duration: 1.1,
-                  delay: (LAYERS.length - index) * 0.08,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-              >
+          {/* Paint bottom-up so each upper plate sits over the one below. */}
+          {LAYERS.map((layer, index) => ({ layer, index }))
+            .reverse()
+            .map(({ layer, index }) => {
+              const top = TOP + index * GAP;
+              const stacked =
+                TOP +
+                (LAYERS.length - 1) * GAP -
+                (LAYERS.length - 1 - index) * 10;
+              const isActive = layer.id === active;
+              return (
                 <motion.g
-                  animate={{ y: isActive && !reduce ? -10 : 0 }}
-                  transition={{ type: "spring", stiffness: 260, damping: 24 }}
-                  onMouseEnter={() => setActive(layer.id)}
-                  style={{ cursor: "pointer" }}
+                  key={layer.id}
+                  initial={reduce ? false : { y: stacked - top }}
+                  whileInView={{ y: 0 }}
+                  viewport={{ once: true, amount: 0.35 }}
+                  transition={{
+                    duration: 1.1,
+                    delay: (LAYERS.length - index) * 0.08,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
                 >
-                  {/* Plate thickness. */}
-                  <path
-                    d={`M${CX - SIZE * COS} ${top + SIZE * SIN} v6 L${CX} ${top + SIZE + 6} L${CX + SIZE * COS} ${top + SIZE * SIN + 6} v-6`}
-                    fill="#e9eef7"
-                    stroke={ink}
-                    strokeWidth="1"
-                  />
-                  <g
-                    transform={`matrix(${COS} ${SIN} ${-COS} ${SIN} ${CX} ${top})`}
-                    stroke={ink}
-                    strokeWidth="1.2"
-                    strokeLinejoin="round"
-                    fill="none"
+                  <motion.g
+                    animate={{ y: isActive && !reduce ? -12 : 0 }}
+                    transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                    onMouseEnter={() => setActive(layer.id)}
+                    style={{ cursor: "pointer" }}
                   >
-                    <rect
-                      width={SIZE}
-                      height={SIZE}
-                      rx="14"
-                      fill={isActive ? "#8fb4ff" : "#ffffff"}
-                      fillOpacity={isActive ? 0.55 : 0.92}
-                      vectorEffect="non-scaling-stroke"
+                    {/* Plate thickness. */}
+                    <path
+                      d={`M${CX - SIZE * COS} ${top + SIZE * SIN} v6 L${CX} ${top + SIZE + 6} L${CX + SIZE * COS} ${top + SIZE * SIN + 6} v-6`}
+                      fill="#e9eef7"
+                      stroke={ink}
+                      strokeWidth="1"
                     />
-                    <g vectorEffect="non-scaling-stroke">
-                      {layer.draw(isActive)}
+                    <g
+                      transform={`matrix(${COS} ${SIN} ${-COS} ${SIN} ${CX} ${top})`}
+                      stroke={ink}
+                      strokeWidth="1.2"
+                      strokeLinejoin="round"
+                      fill="none"
+                    >
+                      <rect
+                        width={SIZE}
+                        height={SIZE}
+                        rx="14"
+                        fill={isActive ? "#8fb4ff" : "#ffffff"}
+                        fillOpacity={isActive ? 0.55 : 0.92}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                      <g vectorEffect="non-scaling-stroke">
+                        {layer.draw(isActive)}
+                      </g>
                     </g>
-                  </g>
+                  </motion.g>
                 </motion.g>
-                <g
-                  fontFamily="var(--font-instrument), ui-sans-serif, sans-serif"
-                  fontSize="14"
-                  fill={ink}
-                  display={narrow ? "none" : undefined}
+              );
+            })}
+        </svg>
+      </figure>
+
+      <div className="order-first lg:order-none">
+        {intro}
+        <ol className="mt-8 border-t border-[#d5dbe3]">
+          {LAYERS.map((layer, index) => {
+            const selected = layer.id === active;
+            return (
+              <li key={layer.id} className="border-b border-[#d5dbe3]">
+                <button
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setActive(layer.id)}
+                  onFocus={() => setActive(layer.id)}
+                  onMouseEnter={() => setActive(layer.id)}
+                  className="grid w-full grid-cols-[1.75rem_1fr] items-baseline py-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6feb]"
                 >
-                  <path
-                    d={`M${layer.side === "left" ? labelX + 175 : labelX - 175} ${corner.y} H${corner.x + (layer.side === "left" ? -8 : 8)}`}
-                    stroke={ink}
-                    strokeWidth="1"
-                    markerEnd="url(#epoch-arrow)"
-                  />
-                  <text
-                    x={labelX}
-                    y={corner.y - 6}
-                    textAnchor={layer.side === "left" ? "start" : "end"}
+                  <span
+                    className={`text-[13px] tabular-nums ${selected ? "text-[#1f6feb]" : "text-[#4f5b6c]"}`}
                   >
-                    {layer.label}
-                  </text>
-                  <text
-                    x={labelX}
-                    y={corner.y + 16}
-                    textAnchor={layer.side === "left" ? "start" : "end"}
-                    fill="#4f5b6c"
-                    fontSize="13"
-                  >
-                    {layer.note}
-                  </text>
-                </g>
-              </motion.g>
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span>
+                    <span
+                      className={`block text-[16px] transition-colors ${selected ? "text-[#1f6feb]" : "text-[#0b1220]"}`}
+                    >
+                      {layer.label}
+                    </span>
+                    <span className="block text-[14px] text-[#4f5b6c]">
+                      {layer.note}
+                    </span>
+                  </span>
+                </button>
+              </li>
             );
           })}
-        <defs>
-          <marker
-            id="epoch-arrow"
-            viewBox="0 0 8 8"
-            refX="7"
-            refY="4"
-            markerWidth="7"
-            markerHeight="7"
-            orient="auto-start-reverse"
-          >
-            <path d="M0 0 L8 4 L0 8 Z" fill={ink} />
-          </marker>
-        </defs>
-      </svg>
-      <figcaption className="mt-4 flex flex-wrap justify-center gap-2">
-        {LAYERS.map((layer) => (
-          <button
-            key={layer.id}
-            type="button"
-            aria-pressed={layer.id === active}
-            onClick={() => setActive(layer.id)}
-            onFocus={() => setActive(layer.id)}
-            className="rounded-full border border-[#1f6feb]/25 px-3 py-1.5 text-[13px] text-[#1f5fcc] transition-colors hover:bg-[#1f6feb]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6feb] aria-pressed:bg-[#1f6feb] aria-pressed:text-white"
-          >
-            {layer.label}
-          </button>
-        ))}
-      </figcaption>
-      <p className="mt-4 text-center text-[15px] text-[#3a4556] md:hidden">
-        <span className="font-medium text-[#0b1220]">{current.label}:</span>{" "}
-        {current.note}
-      </p>
-    </figure>
+        </ol>
+      </div>
+    </div>
   );
 }

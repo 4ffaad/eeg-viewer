@@ -56,7 +56,7 @@ export function SlideTextButton({
       href={href}
       {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
       className={cn(
-        "group relative inline-flex h-11 items-center justify-center overflow-hidden rounded-full px-6 text-[15px] font-medium tracking-[-0.01em] transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 focus-visible:outline-offset-4 active:scale-[0.97] motion-reduce:active:scale-100",
+        "group relative inline-flex h-11 items-center justify-center overflow-hidden rounded-[10px] px-6 text-[15px] font-medium tracking-[-0.01em] transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 focus-visible:outline-offset-4 active:scale-[0.97] motion-reduce:active:scale-100",
         VARIANTS[variant],
         className,
       )}

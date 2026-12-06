@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
+import { Caveat, IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  ArrowRight02Icon,
-  InformationCircleIcon,
-  PlusSignIcon,
-} from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { EpochLogo } from "@/components/brand/EpochLogo";
 import { Button } from "@/components/ui/button";
 import { SlideTextButton } from "@/components/ui/slide-text-button";
@@ -14,13 +10,21 @@ import { CaseFolder } from "@/components/landing/CaseFolder";
 import { ExplodedCase } from "@/components/landing/ExplodedCase";
 import { FlagCompare } from "@/components/landing/FlagCompare";
 import { IntroCurtain } from "@/components/landing/IntroCurtain";
-import { ModuleExplorer } from "@/components/landing/ModuleExplorer";
+import { OldWay } from "@/components/landing/OldWay";
 import { ProductMock } from "@/components/landing/ProductMock";
+import { Reveal } from "@/components/landing/Reveal";
 import { SignalField } from "@/components/landing/SignalField";
+import { ToolColumns } from "@/components/landing/ToolColumns";
+import StarBorder from "@/components/react-bits/StarBorder";
 
 const sans = Instrument_Sans({
   subsets: ["latin"],
   variable: "--font-instrument",
+});
+const hand = Caveat({
+  subsets: ["latin"],
+  weight: ["500"],
+  variable: "--font-hand",
 });
 const mono = IBM_Plex_Mono({
   subsets: ["latin"],
@@ -88,7 +92,7 @@ const headingLight =
 export default function LandingPage() {
   return (
     <div
-      className={`${sans.variable} ${mono.variable} min-h-dvh bg-[#05070a] font-[family-name:var(--font-instrument)] selection:bg-[#4c9aff]/35 selection:text-white text-[#c9d2de] antialiased [--font-mono:var(--font-plex-mono)]`}
+      className={`${sans.variable} ${mono.variable} ${hand.variable} min-h-dvh bg-[#05070a] font-[family-name:var(--font-instrument)] selection:bg-[#4c9aff]/35 selection:text-white text-[#c9d2de] antialiased [--font-mono:var(--font-plex-mono)]`}
     >
       <IntroCurtain />
       <a className="skip-link" href="#landing-main">
@@ -122,7 +126,7 @@ export default function LandingPage() {
             <Button
               asChild
               variant="ghost"
-              className="h-9 rounded-full px-3 text-[14px] font-normal text-[#8a94a3] hover:bg-white/5 hover:text-[#eef2f7]"
+              className="h-9 rounded-lg px-3 text-[14px] font-normal text-[#8a94a3] hover:bg-white/5 hover:text-[#eef2f7]"
             >
               <Link href="/login">Sign in</Link>
             </Button>
@@ -176,19 +180,14 @@ export default function LandingPage() {
                 variant="ghost"
               />
             </div>
-            <p className="mt-5 text-[13px] text-[#8a94a3]">
+            <p className="mt-6 text-[13px] text-[#8a94a3]">
               Research prototype. Not a medical device.
             </p>
             {IS_DEMO && (
-              <p className="mx-auto mt-8 flex max-w-md items-start gap-2 rounded-xl border border-[#e3b341]/30 bg-[#e3b341]/10 px-4 py-3 text-left text-[13px] leading-5 text-[#e3b341]">
-                <HugeiconsIcon
-                  icon={InformationCircleIcon}
-                  className="mt-0.5 size-4 shrink-0"
-                  strokeWidth={1.8}
-                  aria-hidden
-                />
-                The hosted demo returns synthetic development scores and resets
-                on restart. Do not upload real patient data.
+              <p className="mx-auto mt-2 max-w-md text-pretty text-[13px] leading-5 text-[#8a94a3]">
+                <span className="text-[#e3b341]">Hosted demo:</span> synthetic
+                development scores, reset on restart. Do not upload real patient
+                data.
               </p>
             )}
           </div>
@@ -202,19 +201,26 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Workspace: selectable module list. */}
+        {/* The old way: scroll-lit paragraph with paper artifacts (Scotch). */}
+        <OldWay />
+
+        {/* Workspace: four tools side by side, in workflow order (Zoah). */}
         <section
           id="workspace"
           aria-labelledby="workspace-heading"
-          className="mx-auto max-w-6xl scroll-mt-20 px-5 py-24 sm:py-32"
+          className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-24 sm:pb-32"
         >
-          <div>
+          <Reveal>
             <h2 id="workspace-heading" className={`max-w-2xl ${headingDark}`}>
               Four tools around one recording
             </h2>
-          </div>
-          <div className="mt-14">
-            <ModuleExplorer />
+            <p className="mt-4 max-w-lg text-pretty text-[17px] leading-7 text-[#8a94a3]">
+              Each one picks up where the last left off, from the folder you
+              drop in to the clip you check against.
+            </p>
+          </Reveal>
+          <div className="mt-16">
+            <ToolColumns />
           </div>
         </section>
 
@@ -225,28 +231,29 @@ export default function LandingPage() {
             aria-labelledby="inside-heading"
             className="mx-auto max-w-6xl scroll-mt-20 px-5 py-24 sm:py-32"
           >
-            <div className="flex flex-wrap items-end justify-between gap-6">
-              <div>
-                <h2 id="inside-heading" className={`max-w-2xl ${headingLight}`}>
-                  One case, taken apart
-                </h2>
-              </div>
-              <p className="max-w-sm text-pretty text-[16px] leading-7">
-                Every case is a stack of layers, from the untouched recording at
-                the bottom to the encryption around all of it. Pick a layer to
-                lift it out.
-              </p>
-            </div>
-            <div className="mt-10">
-              <ExplodedCase />
-            </div>
+            <Reveal>
+              <ExplodedCase
+                intro={
+                  <>
+                    <h2 id="inside-heading" className={headingLight}>
+                      One case, taken apart
+                    </h2>
+                    <p className="mt-5 max-w-md text-pretty text-[16px] leading-7">
+                      Every case is a stack of layers, from the untouched
+                      recording at the bottom to the encryption around all of
+                      it. Pick a layer to lift it out.
+                    </p>
+                  </>
+                }
+              />
+            </Reveal>
           </section>
 
           <section
             aria-labelledby="folder-heading"
             className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-24 sm:pb-32 lg:grid-cols-[1fr_1.1fr]"
           >
-            <div>
+            <Reveal>
               <h2 id="folder-heading" className={headingLight}>
                 A patient folder goes in as one private case
               </h2>
@@ -271,10 +278,13 @@ export default function LandingPage() {
                   </div>
                 ))}
               </dl>
-            </div>
-            <div className="flex min-h-[26rem] items-center justify-center rounded-3xl border border-[#d5dbe3] bg-white/70">
+            </Reveal>
+            <Reveal
+              delay={0.1}
+              className="flex min-h-[26rem] items-center justify-center rounded-3xl border border-[#d5dbe3] bg-white/70"
+            >
               <CaseFolder />
-            </div>
+            </Reveal>
           </section>
         </div>
 
@@ -284,12 +294,12 @@ export default function LandingPage() {
           aria-labelledby="privacy-heading"
           className="mx-auto max-w-6xl scroll-mt-20 px-5 py-24 sm:py-32"
         >
-          <div>
+          <Reveal>
             <h2 id="privacy-heading" className={`max-w-2xl ${headingDark}`}>
               Every request is checked against its owner
             </h2>
-          </div>
-          <div>
+          </Reveal>
+          <Reveal>
             <dl className="mt-14 border-t border-white/10">
               {FACTS.map(([label, value]) => (
                 <div
@@ -305,8 +315,8 @@ export default function LandingPage() {
                 </div>
               ))}
             </dl>
-          </div>
-          <div className="mt-20 grid items-center gap-10 lg:grid-cols-[1fr_1.2fr]">
+          </Reveal>
+          <Reveal className="mt-20 grid items-center gap-10 lg:grid-cols-[1fr_1.2fr]">
             <div>
               <h3 className="text-balance text-[clamp(1.6rem,3vw,2.2rem)] font-normal leading-tight tracking-[-0.03em] text-[#eef2f7]">
                 A score is a reason to look, not an answer
@@ -318,7 +328,7 @@ export default function LandingPage() {
               </p>
             </div>
             <FlagCompare />
-          </div>
+          </Reveal>
         </section>
 
         <section
@@ -326,7 +336,7 @@ export default function LandingPage() {
           aria-labelledby="faq-heading"
           className="mx-auto grid max-w-6xl scroll-mt-20 gap-10 px-5 pb-24 sm:pb-32 lg:grid-cols-[1fr_1.6fr]"
         >
-          <div>
+          <Reveal>
             <h2 id="faq-heading" className={headingDark}>
               Questions
             </h2>
@@ -342,8 +352,8 @@ export default function LandingPage() {
               </a>
               .
             </p>
-          </div>
-          <div>
+          </Reveal>
+          <Reveal>
             <div className="border-t border-white/10">
               {FAQS.map(([question, answer]) => (
                 <details
@@ -365,30 +375,34 @@ export default function LandingPage() {
                 </details>
               ))}
             </div>
-          </div>
+          </Reveal>
         </section>
 
         <section className="mx-auto max-w-6xl px-5 pb-20 text-center">
-          <div>
+          <Reveal>
             <h2 className={headingDark}>
               Open a case and check the flags yourself
             </h2>
-            <SlideTextButton
+            <StarBorder
+              as="a"
               href="/login"
-              text={CTA_LABEL}
-              hoverText={CTA_HOVER}
-              variant="accent"
-              className="mt-9 h-12 px-7 text-[16px]"
-              icon={
-                <HugeiconsIcon
-                  icon={ArrowRight02Icon}
-                  className="size-4"
-                  strokeWidth={1.8}
-                  aria-hidden
-                />
-              }
-            />
-          </div>
+              theme="dark"
+              color="#4c9aff"
+              radius={10}
+              hover="lap"
+              backgroundColor="#0b1017"
+              borderColor="rgba(140,192,255,0.22)"
+              className="mt-9 text-[16px]"
+            >
+              {CTA_LABEL}
+              <HugeiconsIcon
+                icon={ArrowRight02Icon}
+                className="size-4"
+                strokeWidth={1.8}
+                aria-hidden
+              />
+            </StarBorder>
+          </Reveal>
         </section>
       </main>
 
