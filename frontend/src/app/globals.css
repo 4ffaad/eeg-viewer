@@ -712,3 +712,160 @@ select {
     clip-path: none;
   }
 }
+
+/* Landing: looping line drawings in the four-tool columns (ToolColumns). */
+.tool-art svg * {
+  transform-box: fill-box;
+}
+.tool-art:not([data-play]) svg * {
+  animation-play-state: paused !important;
+}
+.tool-drop {
+  animation: tool-drop 6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.tool-drop-2 {
+  animation-delay: 0.35s;
+}
+.tool-drop-3 {
+  animation-delay: 0.7s;
+}
+@keyframes tool-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  8%,
+  22% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  38%,
+  100% {
+    opacity: 0;
+    transform: translateY(58px);
+  }
+}
+.tool-lock {
+  transform-origin: center;
+  animation: tool-lock 6s ease-out infinite;
+}
+@keyframes tool-lock {
+  0%,
+  40% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  50%,
+  88% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+.tool-scroll {
+  animation: tool-scroll 9s linear infinite;
+}
+@keyframes tool-scroll {
+  to {
+    transform: translateX(-160px);
+  }
+}
+.tool-bar {
+  transform-origin: bottom;
+  animation: tool-bar 7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes tool-bar {
+  0% {
+    transform: scaleY(0);
+  }
+  14%,
+  90% {
+    transform: scaleY(1);
+  }
+  100% {
+    transform: scaleY(0);
+  }
+}
+.tool-flagbox {
+  animation: tool-flagbox 7s ease-out infinite;
+}
+@keyframes tool-flagbox {
+  0%,
+  28% {
+    opacity: 0;
+  }
+  36%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.tool-cursor {
+  transform-origin: 0 0;
+  animation: tool-cursor 7s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes tool-cursor {
+  0%,
+  36% {
+    opacity: 0;
+    transform: translate(40px, 30px);
+  }
+  42% {
+    opacity: 1;
+    transform: translate(40px, 30px);
+  }
+  56% {
+    transform: translate(-30px, -18px);
+  }
+  60% {
+    transform: translate(-30px, -18px) scale(0.85);
+  }
+  64%,
+  86% {
+    opacity: 1;
+    transform: translate(-30px, -18px);
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: translate(-30px, -18px);
+  }
+}
+.tool-playhead {
+  animation: tool-playhead 6s linear infinite;
+}
+@keyframes tool-playhead {
+  to {
+    transform: translateX(200px);
+  }
+}
+.tool-frame {
+  animation: tool-frame 6s linear infinite;
+}
+@keyframes tool-frame {
+  0%,
+  43% {
+    opacity: 1;
+  }
+  45%,
+  58% {
+    opacity: 0.25;
+  }
+  60%,
+  100% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool-art svg * {
+    animation: none !important;
+  }
+  .tool-drop {
+    opacity: 0;
+  }
+}
