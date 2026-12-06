@@ -1138,18 +1138,19 @@ class SessionStorage:
         areas = self._TRANSIENT_AREAS if keep_original else ("original", *self._TRANSIENT_AREAS)
         return any(os.path.lexists(root / name) for name in areas)
 
-    def cleanup_session(self, session_id: str, **kwargs) -> None:
+    def cleanup_session(self, session_id: str, **kwargs) -> bool:
         root = self.root / self._safe_session_id(session_id)
         if not root.exists():
-            return
+            return True
         self.session_dir(session_id)
         descriptor = os.open(root / ".read.lock", os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o600)
         try:
             try:
                 fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
-                return
+                return False
             self._cleanup_session(session_id, **kwargs)
+            return True
         finally:
             os.close(descriptor)
 

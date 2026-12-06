@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import os
+from time import perf_counter
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import Depends, FastAPI, Request, Response
@@ -202,7 +203,12 @@ async def require_edge_secret(request: Request, call_next) -> Response:
 async def add_security_headers(request: Request, call_next) -> Response:
     """Add browser hardening headers without changing response bodies."""
 
+    started = perf_counter()
     response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        timing = f"app;dur={max(0.0, (perf_counter() - started) * 1000):.2f}"
+        existing = response.headers.get("Server-Timing")
+        response.headers["Server-Timing"] = f"{existing}, {timing}" if existing else timing
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"

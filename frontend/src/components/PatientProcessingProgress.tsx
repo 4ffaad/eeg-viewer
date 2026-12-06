@@ -419,6 +419,8 @@ function eegStageLabel(stage: string) {
       return "Validate archive";
     case "deidentification":
       return "Scrub EEG metadata";
+    case "preparing_waveform":
+      return "Preparing waveform";
     case "preprocessing":
       return "Prepare model input";
     case "inference":

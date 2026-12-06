@@ -1118,10 +1118,10 @@ Seizure End Time: 3036 seconds
         tasks = BackgroundTasks()
 
         with (
-            patch("backend.app.api.sessions.create_session", new=AsyncMock(return_value=session)) as create,
-            patch("backend.app.api.sessions.SessionStorage"),
-            patch("backend.app.api.sessions.processing_capacity.reserve", return_value=True),
-            patch("backend.app.api.sessions.processing_capacity.run_reserved") as process,
+            patch("backend.app.services.submission_service.create_session", new=AsyncMock(return_value=session)) as create,
+            patch("backend.app.services.submission_service.SessionStorage"),
+            patch("backend.app.services.submission_service.processing_capacity.reserve", return_value=True),
+            patch("backend.app.services.submission_service.processing_capacity.run_reserved") as process,
         ):
             payload = asyncio.run(upload_session(tasks, request, current_user=types.SimpleNamespace(id=1)))
 

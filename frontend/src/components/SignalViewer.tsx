@@ -1,8 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ENABLE_SIGNAL_PREVIEW, getSignalPreview } from "@/lib/api";
-import type { PredictionWindow, SignalPreview } from "@/lib/types";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  ENABLE_SIGNAL_PREVIEW,
+  getSignalPreview,
+  getSignalOverview,
+  prepareSignalOverview,
+  shouldRetryRequest,
+  pollRetryDelay,
+} from "@/lib/api";
+import type {
+  PredictionWindow,
+  SignalPreview,
+  SignalOverview,
+} from "@/lib/types";
+import { SignalPageCache } from "@/lib/signal-page-cache";
 import { Button } from "@/components/ui/button";
 import { Icon } from "./Icon";
 import {
@@ -154,51 +166,168 @@ export function SignalViewer({
     metadataCallbackRef.current = onSignalPageMetadata;
   }, [onSignalPageMetadata]);
 
+  const cache = useRef(new SignalPageCache());
+  const cacheRecord = useRef(recordId);
+  const [authExpired, setAuthExpired] = useState(false);
+
+  const [overviewState, setOverview] = useState<{
+    recordId: string;
+    data: SignalOverview;
+  } | null>(null);
+  const overview =
+    overviewState?.recordId === recordId ? overviewState.data : null;
+  const [preparing, setPreparing] = useState(false);
+  const [preparationError, setPreparationError] = useState<string | null>(null);
+  const [overviewRefresh, setOverviewRefresh] = useState(0);
+  const preparationController = useRef<AbortController | null>(null);
+
   useEffect(() => {
-    if (!ENABLE_SIGNAL_PREVIEW || !requestablePage || pageStateIsCurrent)
-      return;
-    let controller: AbortController | null = null;
-    const timer = window.setTimeout(() => {
-      controller = new AbortController();
+    const activeCache = cache.current;
+    const clear = () => {
+      cache.current.clear();
+      setPreviewState(null);
+      setOverview(null);
+      setAuthExpired(true);
+    };
+    window.addEventListener("mds01:auth-expired", clear);
+    return () => {
+      window.removeEventListener("mds01:auth-expired", clear);
+      activeCache.clear();
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (cacheRecord.current !== recordId) {
+      cache.current.clear();
+      cacheRecord.current = recordId;
+    }
+    if (!ENABLE_SIGNAL_PREVIEW || !requestablePage || authExpired) return;
+    const controller = new AbortController();
+    const prefetchController = new AbortController();
+    const publish = (nextPreview: SignalPreview) => {
+      if (controller.signal.aborted) return;
+      cache.current.set(pageKey, nextPreview);
+      setPreviewState({ pageKey, preview: nextPreview, error: null });
+      const nextStart = Math.min(maxStart, requestedStart + viewportDuration);
+      if (
+        nextStart <= requestedStart ||
+        document.hidden ||
+        overview?.state !== "ready"
+      )
+        return;
+      const nextKey = `${recordId}:${nextStart.toFixed(6)}:${viewportDuration.toFixed(6)}`;
+      if (cache.current.get(nextKey)) return;
       void getSignalPreview(
         recordId,
-        requestedStart,
+        nextStart,
         viewportDuration,
         VIEWPORT_POINTS,
-        controller.signal,
+        prefetchController.signal,
       )
-        .then((nextPreview) => {
-          if (!controller?.signal.aborted)
+        .then((next) => {
+          if (!prefetchController.signal.aborted)
+            cache.current.set(nextKey, next);
+        })
+        .catch(() => {
+          /* Foreground reads report errors; speculative reads do not. */
+        });
+    };
+    const cached = cache.current.get(pageKey);
+    let timer: number | undefined;
+    if (cached) publish(cached);
+    else
+      timer = window.setTimeout(() => {
+        void getSignalPreview(
+          recordId,
+          requestedStart,
+          viewportDuration,
+          VIEWPORT_POINTS,
+          controller.signal,
+        )
+          .then(publish)
+          .catch((error: unknown) => {
+            if (controller.signal.aborted) return;
             setPreviewState({
               pageKey,
-              preview: nextPreview,
-              error: null,
+              preview: null,
+              error:
+                error instanceof Error
+                  ? error.message
+                  : "The retained EEG view is unavailable.",
             });
-        })
-        .catch((error: unknown) => {
-          if (controller?.signal.aborted) return;
-          setPreviewState({
-            pageKey,
-            preview: null,
-            error:
-              error instanceof Error
-                ? error.message
-                : "The retained EEG view is unavailable.",
           });
-        });
-    }, SEEK_SETTLE_DELAY_MS);
+      }, SEEK_SETTLE_DELAY_MS);
     return () => {
-      window.clearTimeout(timer);
-      controller?.abort();
+      if (timer !== undefined) window.clearTimeout(timer);
+      controller.abort();
+      prefetchController.abort();
     };
   }, [
     pageKey,
     requestablePage,
-    pageStateIsCurrent,
     recordId,
     requestedStart,
     viewportDuration,
+    maxStart,
+    authExpired,
+    overview?.state,
   ]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: number | undefined;
+    let retries = 0;
+    const load = async () => {
+      if (document.hidden) {
+        timer = window.setTimeout(() => void load(), 4000);
+        return;
+      }
+      try {
+        const data = await getSignalOverview(recordId, controller.signal);
+        if (controller.signal.aborted) return;
+        setOverview({ recordId, data });
+        retries = 0;
+        if (data.state === "preparing")
+          timer = window.setTimeout(() => void load(), 4000);
+      } catch (error) {
+        if (!controller.signal.aborted && shouldRetryRequest(error)) {
+          timer = window.setTimeout(
+            () => void load(),
+            pollRetryDelay(++retries, 4000),
+          );
+        }
+        // A 404 from an older backend leaves its existing source viewer usable.
+      }
+    };
+    if (ENABLE_SIGNAL_PREVIEW && !authExpired) void load();
+    return () => {
+      controller.abort();
+      preparationController.current?.abort();
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [recordId, overviewRefresh, authExpired]);
+
+  const prepare = async () => {
+    const controller = new AbortController();
+    preparationController.current = controller;
+    setPreparing(true);
+    setPreparationError(null);
+    try {
+      const data = await prepareSignalOverview(recordId, controller.signal);
+      if (controller.signal.aborted) return;
+      setOverview({ recordId, data });
+      setOverviewRefresh((value) => value + 1);
+    } catch (error) {
+      if (!controller.signal.aborted)
+        setPreparationError(
+          error instanceof Error
+            ? error.message
+            : "Waveform preparation could not start.",
+        );
+    } finally {
+      if (!controller.signal.aborted) setPreparing(false);
+    }
+  };
 
   useEffect(() => {
     metadataCallbackRef.current?.({
@@ -234,6 +363,44 @@ export function SignalViewer({
         montageLabel={montageLabel}
       />
 
+      {overview?.overview && (
+        <WaveformOverview
+          overview={overview.overview}
+          selectedTime={requestedTime}
+          onSeek={onEegTimeSelect}
+        />
+      )}
+      {overview && overview.state !== "ready" && (
+        <div className="flex flex-wrap items-center gap-3 border-b border-rule px-4 py-3 text-sm sm:px-6">
+          {overview.state === "preparing" ? (
+            <p role="status">
+              Preparing faster waveform viewing. Existing source viewing remains
+              available.
+            </p>
+          ) : (
+            <>
+              <p>
+                {overview.state === "failed"
+                  ? "Waveform preparation failed. Your source recording and analysis results are retained."
+                  : "Prepare this recording once for faster viewing and seeking."}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void prepare()}
+                disabled={preparing}
+              >
+                {preparing ? "Starting preparation…" : "Prepare faster viewing"}
+              </Button>
+            </>
+          )}
+          {preparationError && (
+            <p role="alert" className="text-red">
+              {preparationError}
+            </p>
+          )}
+        </div>
+      )}
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-3 border-b border-rule bg-surface-soft px-4 py-1.5 sm:px-6">
         <p className="font-mono text-xs tabular-nums text-ink-muted">
           {formatTime(requestedStart)}–{formatTime(requestedEnd)}
@@ -250,7 +417,7 @@ export function SignalViewer({
             variant="outline"
             size="sm"
             className="h-8 border-rule-strong bg-surface px-2.5"
-            disabled={requestedStart <= browseStart || loading}
+            disabled={requestedStart <= browseStart}
             onClick={() => moveTo(requestedStart - viewportDuration)}
             aria-label="Previous EEG page"
           >
@@ -260,7 +427,7 @@ export function SignalViewer({
             variant="outline"
             size="sm"
             className="h-8 border-rule-strong bg-surface px-2.5"
-            disabled={requestedStart >= maxStart || loading}
+            disabled={requestedStart >= maxStart}
             onClick={() => moveTo(requestedStart + viewportDuration)}
             aria-label="Next EEG page"
           >
@@ -270,7 +437,7 @@ export function SignalViewer({
             variant="secondary"
             size="sm"
             className="h-8 px-2.5"
-            disabled={loading || requestedStart <= browseStart}
+            disabled={requestedStart <= browseStart}
             onClick={() => moveTo(browseStart)}
           >
             First page
@@ -335,6 +502,87 @@ export function SignalViewer({
         ) : null}
       </div>
     </section>
+  );
+}
+
+function WaveformOverview({
+  overview,
+  selectedTime,
+  onSeek,
+}: {
+  overview: NonNullable<SignalOverview["overview"]>;
+  selectedTime: number;
+  onSeek?: (seconds: number) => void;
+}) {
+  const channel = overview.channels[0];
+  const extent = channel
+    ? Math.max(
+        1e-12,
+        ...channel.min.flatMap((v) => (v === null ? [] : [Math.abs(v)])),
+        ...channel.max.flatMap((v) => (v === null ? [] : [Math.abs(v)])),
+      )
+    : 1;
+  return (
+    <div className="border-b border-rule px-4 py-3 sm:px-6">
+      <p className="text-xs font-semibold text-ink">
+        Overview · {channel?.label ?? "recording"}
+      </p>
+      <p className="mt-1 text-xs text-ink-muted">
+        Coarse amplitude envelope for navigation. Review the detailed waveform
+        below; blank intervals have no acquired samples.
+      </p>
+      <svg
+        viewBox="0 0 1000 64"
+        className="mt-2 h-16 w-full bg-surface-soft"
+        role="img"
+        aria-label="Coarse whole-recording amplitude overview"
+      >
+        {channel &&
+          overview.buckets.map((bucket, index) => {
+            const low = channel.min[index],
+              high = channel.max[index];
+            if (
+              low == null ||
+              high == null ||
+              !Number.isFinite(low) ||
+              !Number.isFinite(high)
+            )
+              return null;
+            return (
+              <line
+                key={index}
+                x1={(bucket.start_seconds / overview.duration_seconds) * 1000}
+                x2={(bucket.start_seconds / overview.duration_seconds) * 1000}
+                y1={32 - (high / extent) * 28}
+                y2={32 - (low / extent) * 28}
+                stroke="var(--color-teal)"
+                strokeWidth="1"
+              />
+            );
+          })}
+        <line
+          x1={(selectedTime / overview.duration_seconds) * 1000}
+          x2={(selectedTime / overview.duration_seconds) * 1000}
+          y1="0"
+          y2="64"
+          stroke="var(--color-ink)"
+          strokeWidth="2"
+        />
+      </svg>
+      <label className="mt-2 block text-xs text-ink-muted">
+        Seek through recording
+        <input
+          type="range"
+          className="mt-1 block w-full accent-[var(--color-teal)]"
+          min={0}
+          max={overview.duration_seconds}
+          step={0.1}
+          value={clamp(selectedTime, 0, overview.duration_seconds)}
+          onChange={(event) => onSeek?.(Number(event.target.value))}
+          disabled={!onSeek}
+        />
+      </label>
+    </div>
   );
 }
 

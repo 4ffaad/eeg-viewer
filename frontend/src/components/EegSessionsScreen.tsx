@@ -1,42 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { getSessions, toDisplayStatus } from "@/lib/api";
 import { formatSubmittedAt } from "@/lib/format";
 import type { Session } from "@/lib/types";
+import { useActiveRefresh } from "@/hooks/useActiveRefresh";
 import { Icon } from "./Icon";
 import { StatusBadge } from "./StatusBadge";
 import { ModalityWorkspaceTabs } from "./ModalityWorkspaceTabs";
 
 export function EegSessionsScreen() {
   const [sessions, setSessions] = useState<Session[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void getSessions(controller.signal)
-      .then((items) => {
-        if (controller.signal.aborted) return;
-        setSessions(items);
-        setError(null);
-      })
-      .catch((loadError: unknown) => {
-        if (controller.signal.aborted) return;
-        setError(
-          loadError instanceof Error
-            ? loadError.message
-            : "EEG sessions could not be loaded.",
-        );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [refreshKey]);
+  const load = useCallback(async (signal: AbortSignal) => {
+    const items = await getSessions(signal);
+    if (signal.aborted) return false;
+    setSessions(items);
+    return items.some((item) =>
+      ["queued", "processing"].includes(toDisplayStatus(item.status)),
+    );
+  }, []);
+  const { loading, slow, error, refresh } = useActiveRefresh(
+    load,
+    "EEG sessions could not be loaded.",
+  );
 
   return (
     <div className="page-frame">
@@ -57,21 +45,18 @@ export function EegSessionsScreen() {
         <section className="panel p-6" role="alert">
           <h2 className="font-semibold text-ink">Sessions unavailable</h2>
           <p className="mt-2 text-sm text-ink-muted">{error}</p>
-          <Button
-            className="mt-4"
-            variant="outline"
-            onClick={() => {
-              setLoading(true);
-              setRefreshKey((value) => value + 1);
-            }}
-          >
+          <Button className="mt-4" variant="outline" onClick={refresh}>
             <Icon name="refresh" className="size-4" />
             Try again
           </Button>
         </section>
       ) : loading ? (
         <section className="panel p-6" aria-live="polite">
-          <p className="text-sm text-ink-muted">Loading EEG sessions…</p>
+          <p className="text-sm text-ink-muted">
+            {slow
+              ? "The server is taking longer to respond. It may be starting up; your sessions will appear when it responds."
+              : "Loading EEG sessions…"}
+          </p>
         </section>
       ) : sessions.length === 0 ? (
         <section className="panel p-7 text-center">
