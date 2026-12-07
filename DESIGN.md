@@ -90,21 +90,24 @@ branding ([landing-references.md](docs/design/landing-references.md)).
 
 ### Brand
 
-- **Mark ("Half-step"):** a solid rounded square (the current window, accent)
-  that has stepped forward by half its width; the half it left behind (the
-  previous window, text colour) stays beside it. It reads as four-second
-  windows with a two-second stride. Wordmark is lowercase `epoch`, Instrument
-  Sans, `-0.04em`; the lockup sets its x-height to 0.6 of the window height.
-  Accents: `#4c9aff` on dark, `#1f6feb` on light, `#3978bd` in the app.
-  Masters, one-colour versions, the small-size cut (wider gap, for 32 px and
-  below), the app icon and web icons are in `docs/design/logo/kit/`. Source:
+- **Mark ("Overlap"):** two equal rounded windows (radius a quarter of the
+  height), the second stepped forward by half its width. The half they share
+  is cut clear, so the mark is three equal thirds: previous window (text
+  colour), the shared two seconds (background), current window (accent). It
+  reads as four-second windows with a two-second stride. Wordmark is
+  lowercase `epoch`, Instrument Sans, `-0.04em`; the lockup sets its x-height
+  to 0.6 of the window height. Accents: `#4c9aff` on dark, `#1f6feb` on
+  light, `#3978bd` in the app. Masters, one-colour versions, the app icon and
+  web icons are in `docs/design/logo/kit/`; the concept round that chose it
+  is in `docs/design/logo/v2/`. Source:
   [EpochLogo.tsx](frontend/src/components/brand/EpochLogo.tsx).
-- **Logo motion:** `animate` plays the stride once. The window fades in where
-  the previous one was, steps right by half a window and uncovers the half it
-  leaves behind; then the wordmark slides in. About 1.2 s, CSS only, static
-  under reduced motion. Don't loop it or play it on hover.
+- **Logo motion:** `animate` plays the split once. One solid ink window pops
+  in (the two halves overlapping), then they step apart by the stride: the
+  front half turns accent and the shared half opens between them; then the
+  wordmark slides in. About 1.1 s, CSS only, static under reduced motion.
+  Don't loop it or play it on hover.
 - **Intro:** [IntroCurtain.tsx](frontend/src/components/landing/IntroCurtain.tsx)
-  shows a black screen, plays the stride, shows one plain line, then lifts at
+  shows a black screen, plays the split, shows one plain line, then lifts at
   about 1.3 s while the hero text and the product mock rise (two groups, not a
   per-item stagger). Pure CSS, once per tab session, skipped under reduced
   motion.
@@ -159,7 +162,7 @@ crops to its plates and describes the selected layer under the buttons.
 
 `not-found.tsx`, `error.tsx` and `global-error.tsx` share
 [ErrorScreen.tsx](frontend/src/components/ErrorScreen.tsx) in the light
-workspace style: the Half-step mark with its current window missing (404) or
+workspace style: the Overlap mark with its current window missing (404) or
 knocked out of line (500), the code in mono, a plain title, one paragraph and
 two actions. Never show error messages or stack traces, only the digest.
 Unknown URLs skip the sign-in redirect so signed-out visitors see the 404.

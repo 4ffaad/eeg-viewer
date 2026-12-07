@@ -592,33 +592,50 @@ select {
   }
 }
 
-/* Epoch logo motion: the Half-step stride (landing page). The front window
-   fades in over the previous window's position, then steps right by half a
-   window (76 units) and uncovers the half it leaves behind. */
-.epoch-front {
+/* Epoch logo motion: the Overlap split (landing page). One ink window pops
+   in (the two halves sit 32 units in and overlap, so they read as one solid
+   rounded square), then they step apart by the stride: the front half turns accent
+   and the shared half opens between them. */
+.epoch-pop {
   opacity: 0;
-  transform: translateX(-76px);
-  animation:
-    epoch-fade 0.28s 0.1s ease-out forwards,
-    epoch-stride 0.7s 0.45s cubic-bezier(0.77, 0, 0.175, 1) forwards;
+  transform-box: view-box;
+  transform-origin: 128px 128px;
+  transform: scale(0.86);
+  animation: epoch-pop 0.42s 0.08s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.epoch-back,
+.epoch-front {
+  animation: epoch-split 0.62s 0.5s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 .epoch-back {
-  opacity: 0;
-  animation: epoch-fade 0s 0.38s forwards;
+  --split: 32px;
+}
+.epoch-front {
+  --split: -32px;
+  animation-name: epoch-split, epoch-tint;
+}
+@keyframes epoch-pop {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes epoch-split {
+  from {
+    transform: translateX(var(--split));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes epoch-tint {
+  from {
+    fill: currentColor;
+  }
 }
 .epoch-word {
   opacity: 0;
   animation: epoch-word 0.5s 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-@keyframes epoch-fade {
-  to {
-    opacity: 1;
-  }
-}
-@keyframes epoch-stride {
-  to {
-    transform: none;
-  }
 }
 @keyframes epoch-word {
   from {
@@ -631,6 +648,7 @@ select {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .epoch-pop,
   .epoch-front,
   .epoch-back,
   .epoch-word {

@@ -4,7 +4,7 @@ type EpochWorkspaceLogoProps = {
   context?: "workspace" | "review" | "eeg" | "video" | "detection";
 };
 
-/** Render the Epoch Half-step mark and wordmark with the current workspace area. */
+/** Render the Epoch Overlap mark and wordmark with the current workspace area. */
 export function EpochWorkspaceLogo({
   context = "eeg",
 }: EpochWorkspaceLogoProps) {
