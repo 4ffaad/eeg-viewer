@@ -67,5 +67,5 @@ Three wireframes were compared (since removed from the code):
 **Chosen: A**, then reworked. The product is now called Epoch, and the page
 follows rho.co's structure, the blueprint illustrations of makingsoftware.com
 and wiz.io, and capital.xyz's load sequence. Rules are in the "Landing page"
-section of `DESIGN.md`; the logo concepts and the chosen Half-step kit are in
-`docs/design/logo/`.
+section of `DESIGN.md`; the first logo concepts (Half-step, later replaced) and the
+chosen Overlap kit are in `docs/design/logo/` (second round in `v2/`).

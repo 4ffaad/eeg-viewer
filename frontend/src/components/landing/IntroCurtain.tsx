@@ -1,7 +1,7 @@
 import { EpochMark } from "@/components/brand/EpochLogo";
 
 /**
- * Capital-style load sequence: black screen, the Half-step mark strides in, one line
+ * Capital-style load sequence: black screen, the Overlap mark splits in, one line
  * of copy, then the curtain lifts at about 1.3 s and the hero rises. Pure CSS so the page is
  * never stuck behind it; shown once per tab session and skipped entirely under
  * prefers-reduced-motion (rules in globals.css).

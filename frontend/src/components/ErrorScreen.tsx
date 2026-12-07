@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /**
  * Shared layout for the app's error pages (404, runtime error, root crash).
  * Light workspace style so it sits naturally inside the dashboard chrome.
- * The drawing reuses the Half-step mark: the current window is missing (404)
+ * The drawing reuses the Overlap mark: the current window is missing (404)
  * or knocked out of line (errors). Never show error messages or stack traces
  * here; only the opaque digest, which matches the server log.
  */
@@ -71,13 +71,13 @@ function ErrorMark({ kind }: { kind: "missing" | "broken" }) {
           stroke="var(--color-teal, #3978bd)"
           strokeWidth="7"
           strokeDasharray="16 13"
-          transform="translate(3.5 3.5) scale(0.966)"
+          transform="translate(5.8 4.4) scale(0.966)"
         />
       ) : (
         <path
           d={EPOCH_FRONT}
           fill="var(--color-teal, #3978bd)"
-          transform="rotate(14 166 188) translate(4 6)"
+          transform="rotate(14 206 184) translate(6 4)"
         />
       )}
     </svg>

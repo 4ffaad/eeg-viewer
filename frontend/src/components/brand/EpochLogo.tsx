@@ -1,20 +1,22 @@
 import { cn } from "@/lib/utils";
 
 /*
- * Epoch "Half-step" mark: the current window (accent) has stepped forward by
- * half its width; the half it left behind is the previous window. That is the
- * model's reading: four-second windows, two-second stride. Masters live in
- * docs/design/logo/kit/ (256 grid; this is the same geometry).
+ * Epoch "Overlap" mark: two equal windows, the second stepped forward by half
+ * its width. The half they share is cut clear, so the mark is three equal
+ * thirds: previous window, shared two seconds, current window (accent). That
+ * is the model's reading: four-second windows, two-second stride. Masters
+ * live in docs/design/logo/v2/kit/ (256 grid; same geometry).
  */
 export const EPOCH_BACK =
-  "M60 68H92V188H60A30 30 0 0 1 30 158V98A30 30 0 0 1 60 68Z";
+  "M72 72H128A28 28 0 0 0 100 100V156A28 28 0 0 0 128 184H72A28 28 0 0 1 44 156V100A28 28 0 0 1 72 72Z";
 export const EPOCH_FRONT =
-  "M136 68H196A30 30 0 0 1 226 98V158A30 30 0 0 1 196 188H136A30 30 0 0 1 106 158V98A30 30 0 0 1 136 68Z";
+  "M184 72H128A28 28 0 0 1 156 100V156A28 28 0 0 1 128 184H184A28 28 0 0 0 212 156V100A28 28 0 0 0 184 72Z";
 
 /**
- * `animate` plays the stride once: the window appears where the previous one
- * was, then steps right and uncovers the half it leaves behind. CSS only
- * (keyframes in globals.css); static under prefers-reduced-motion.
+ * `animate` plays the split once: a single ink window appears, then the two
+ * halves step apart by the stride, the front one takes the accent and the
+ * shared half opens up between them. CSS only (keyframes in globals.css);
+ * static under prefers-reduced-motion.
  */
 export function EpochMark({
   className,
@@ -31,16 +33,18 @@ export function EpochMark({
       className={cn("shrink-0", className)}
       aria-hidden
     >
-      <path
-        d={EPOCH_BACK}
-        fill="currentColor"
-        className={animate ? "epoch-back" : undefined}
-      />
-      <path
-        d={EPOCH_FRONT}
-        fill={accent}
-        className={animate ? "epoch-front" : undefined}
-      />
+      <g className={animate ? "epoch-pop" : undefined}>
+        <path
+          d={EPOCH_BACK}
+          fill="currentColor"
+          className={animate ? "epoch-back" : undefined}
+        />
+        <path
+          d={EPOCH_FRONT}
+          fill={accent}
+          className={animate ? "epoch-front" : undefined}
+        />
+      </g>
     </svg>
   );
 }
