@@ -195,9 +195,10 @@ def auth_configuration() -> tuple[str, str, str]:
 def validate_public_demo_profile() -> None:
     """Fail closed unless the public demo runs only synthetic workflows.
 
-    The hosted demo has open registration, so it must never load a real model
-    or accept patient video. It always uses the labelled development stub, and
-    keeps video detection and unblurred clinical reference playback disabled.
+    The hosted demo must never load a real model or accept patient video. It
+    always uses the labelled development stub, and keeps video detection and
+    unblurred clinical reference playback disabled. Registration stays closed
+    unless the owner configures a sufficiently long invite code.
 
     Raises
     ------
@@ -216,6 +217,11 @@ def validate_public_demo_profile() -> None:
         raise RuntimeError("The public demo cannot enable video detection.")
     if os.getenv("MDS01_CLINICAL_VIDEO_REVIEW_ENABLED", "false").lower() == "true":
         raise RuntimeError("The public demo cannot enable clinical video review.")
+    invite_code = os.getenv("DEMO_REGISTRATION_INVITE_CODE", "").strip()
+    if invite_code and len(invite_code) < 32:
+        raise RuntimeError("DEMO_REGISTRATION_INVITE_CODE must be at least 32 characters.")
+    if len(invite_code) > 256:
+        raise RuntimeError("DEMO_REGISTRATION_INVITE_CODE must be at most 256 characters.")
     for name in (
         "DEMO_MAX_ACCOUNTS",
         "DEMO_STORAGE_QUOTA_BYTES_PER_ACCOUNT",

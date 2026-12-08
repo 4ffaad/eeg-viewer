@@ -120,6 +120,7 @@ const WORKSPACE_ROUTES = [
 /** Provide the shared Epoch workspace chrome and persistent privacy boundary. */
 export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showBackendWakeHint, setShowBackendWakeHint] = useState(false);
   const [authStatus, setAuthStatus] = useState<
     "loading" | "authenticated" | "unauthenticated"
   >("loading");
@@ -133,6 +134,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isUpload = pathname === "/upload";
   const isDashboard = pathname.startsWith("/dashboard");
   const isLogin = pathname === "/login";
+
+  useEffect(() => {
+    if (
+      authStatus !== "loading" ||
+      !isLogin ||
+      process.env.NEXT_PUBLIC_DEMO_MODE !== "true"
+    )
+      return;
+    const timer = window.setTimeout(() => setShowBackendWakeHint(true), 2500);
+    return () => window.clearTimeout(timer);
+  }, [authStatus, isLogin]);
   // Only real workspace routes need a session. The landing page and unknown
   // URLs (which render the 404 page) skip the session check, the login
   // redirect and the workspace chrome.
@@ -161,6 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     void getCurrentUser()
       .then((nextUser) => {
         if (!mounted) return;
+        setShowBackendWakeHint(false);
         setUser(nextUser);
         setAuthStatus(nextUser ? "authenticated" : "unauthenticated");
         if (!nextUser && pathname !== "/login") router.replace("/login");
@@ -168,6 +181,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         if (!mounted) return;
+        setShowBackendWakeHint(false);
         setUser(null);
         setAuthStatus("unauthenticated");
         if (pathname !== "/login") router.replace("/login");
@@ -215,7 +229,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="grid min-h-screen place-items-center bg-canvas px-6"
         aria-live="polite"
       >
-        <p className="text-sm text-ink-muted">Checking workspace access…</p>
+        <div className="text-center">
+          <p className="text-sm text-ink-muted">Checking workspace access…</p>
+          {showBackendWakeHint && (
+            <p className="mt-3 max-w-sm text-sm leading-6 text-ink-muted">
+              The free demo backend may be waking up. Its first request after
+              inactivity can take up to a minute.
+            </p>
+          )}
+        </div>
       </main>
     );
   }

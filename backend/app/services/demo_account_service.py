@@ -1,8 +1,8 @@
 """Expire public-demo accounts and everything they uploaded.
 
-The public demo (``APP_ENV=demo``) has open registration and a fixed account
-cap. Without expiry, the cap would close sign-up for good once it filled. Each
-account older than ``DEMO_ACCOUNT_TTL_HOURS`` (default 24) has its cases
+The public demo (``APP_ENV=demo``) has a fixed account cap. Without expiry,
+that cap would close sign-up for good once it filled. Each account older than
+``DEMO_ACCOUNT_TTL_HOURS`` (default 24) has its cases
 removed through the normal owner-scoped case deletion, then its drafts, login
 sessions and the account itself. Accounts with processing still running are
 retried on a later sweep. Nothing here logs emails or identifiers.

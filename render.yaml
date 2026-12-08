@@ -7,7 +7,7 @@ services:
     dockerfilePath: ./deploy/render/Dockerfile
     dockerContext: .
     healthCheckPath: /health
-    autoDeploy: true
+    autoDeployTrigger: checksPass
     envVars:
       # The HTTPS Vercel URL, for example https://eeg-viewer-demo.vercel.app
       - key: CORS_ORIGINS

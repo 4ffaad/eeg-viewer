@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hmac
+import os
+
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlmodel import Session
@@ -36,6 +39,7 @@ class Credentials(BaseModel):
 
     email: str = Field(min_length=3, max_length=320)
     password: str = Field(max_length=MAX_PASSWORD_LENGTH)
+    invite_code: str | None = Field(default=None, max_length=256)
 
 
 def _require_local_accounts() -> None:
@@ -51,6 +55,22 @@ def _check_auth_attempt(request: Request, kind: str, email: str) -> None:
             status_code=429,
             detail="Too many authentication attempts. Try again later.",
             headers={"Retry-After": "60"},
+        )
+
+
+def _require_demo_invite(invite_code: str | None) -> None:
+    """Require the owner-managed invite secret for public-demo registrations."""
+
+    if os.getenv("APP_ENV", "development").strip().lower() != "demo":
+        return
+    expected = os.getenv("DEMO_REGISTRATION_INVITE_CODE", "").strip()
+    supplied = (invite_code or "").strip()
+    if not expected or not supplied or not hmac.compare_digest(
+        expected.encode("utf-8"), supplied.encode("utf-8")
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Sign-up is closed or the invitation is invalid. Ask the workspace owner.",
         )
 
 
@@ -91,6 +111,7 @@ def register(
     _require_local_accounts()
     require_request_origin(request)
     _check_auth_attempt(request, "register", credentials.email)
+    _require_demo_invite(credentials.invite_code)
     try:
         user = register_user(db, credentials.email, credentials.password)
     except RegistrationClosed as exc:

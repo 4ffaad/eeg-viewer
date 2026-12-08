@@ -201,10 +201,12 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
 export async function registerAccount(
   email: string,
   password: string,
+  inviteCode?: string,
 ): Promise<AuthUser> {
   const response = await postJson<BackendAuthResponse>("/api/auth/register", {
     email,
     password,
+    ...(inviteCode ? { invite_code: inviteCode } : {}),
   });
   const user = authUserFromBackend(response.user);
   if (!user) throw new ApiError("The account could not be created.");

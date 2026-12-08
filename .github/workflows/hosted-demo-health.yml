@@ -1,0 +1,48 @@
+name: Hosted demo health check
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    name: Check the public UI and API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check the deployed site and backend
+        run: |
+          python - <<'PY'
+          import json
+          import time
+          from urllib.request import Request, urlopen
+
+          targets = [
+              ("backend health", "https://mds01-demo-api.onrender.com/health", True),
+              ("public site", "https://eeg-viewer-demo.vercel.app/", False),
+          ]
+
+          for label, url, expect_json in targets:
+              deadline = time.monotonic() + 300
+              last_error = None
+              while time.monotonic() < deadline:
+                  try:
+                      request = Request(url, headers={"User-Agent": "epoch-demo-health-check"})
+                      with urlopen(request, timeout=100) as response:
+                          body = response.read(64 * 1024)
+                          if response.status != 200:
+                              raise RuntimeError(f"HTTP {response.status}")
+                          if expect_json and json.loads(body).get("status") != "ok":
+                              raise RuntimeError("unexpected health response")
+                      print(f"{label}: healthy")
+                      break
+                  except Exception as error:
+                      last_error = error
+                      time.sleep(5)
+              else:
+                  raise RuntimeError(f"{label} check failed after retries") from last_error
+          PY

@@ -106,7 +106,7 @@ async def create_job(
 
     authenticated_user = _require_authenticated_user(current_user)
     if APP_ENV == "demo":
-        # The public demo has open registration; it never accepts patient video.
+        # The public demo is invite-gated; it never accepts patient video.
         raise HTTPException(status_code=503, detail="Video upload is disabled in the public demo.")
     owner_user_id = authenticated_user.id
     if owner_user_id is None:
