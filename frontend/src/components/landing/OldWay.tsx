@@ -66,9 +66,9 @@ export function OldWay() {
       <div ref={ref} className="relative mx-auto max-w-2xl px-5">
         <h2
           id="old-way-heading"
-          className="flex items-center gap-2 text-[15px] text-[#e3b341]"
+          className="flex items-center gap-2 text-[15px] font-medium text-[#b64400]"
         >
-          <span className="size-1.5 rounded-full bg-[#e3b341]" aria-hidden />
+          <span className="size-1.5 rounded-full bg-[#b64400]" aria-hidden />
           The old way
         </h2>
         <p className="sr-only">
@@ -76,7 +76,7 @@ export function OldWay() {
         </p>
         <p
           aria-hidden
-          className="mt-6 text-[clamp(1.6rem,3.4vw,2.35rem)] leading-[1.22] tracking-[-0.025em]"
+          className="mt-6 text-[clamp(1.7rem,3.6vw,2.6rem)] font-semibold leading-[1.16] tracking-[-0.022em]"
         >
           {words.map(({ word, after }, index) => (
             <span key={index}>
@@ -87,7 +87,7 @@ export function OldWay() {
                 progress={scrollYProgress}
                 range={[index * step, index * step + step * 2]}
                 reduce={!!reduce}
-                className={after ? "text-[#8cc0ff]" : "text-[#eef2f7]"}
+                className={after ? "text-[#0066cc]" : "text-[#1d1d1f]"}
               >
                 {word}
               </Word>{" "}
@@ -112,7 +112,7 @@ function Word({
   reduce: boolean;
   className: string;
 }) {
-  const opacity = useTransform(progress, range, [0.2, 1]);
+  const opacity = useTransform(progress, range, [0.15, 1]);
   return (
     <motion.span className={className} style={reduce ? undefined : { opacity }}>
       {children}
@@ -123,7 +123,7 @@ function Word({
 /** An old desktop review window, crowded with trace. */
 function LegacyViewer() {
   return (
-    <div className="-rotate-6 overflow-hidden rounded-[3px] border border-[#9aa3ad] bg-[#d4d7db] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)]">
+    <div className="-rotate-6 overflow-hidden rounded-[3px] border border-[#9aa3ad] bg-[#d4d7db] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.22)]">
       <div className="flex items-center justify-between bg-[linear-gradient(90deg,#24467e,#5a7fb8)] px-2 py-1 text-[11px] text-white">
         <span>Review, page 341 of 1,800</span>
         <span className="flex gap-0.5">
@@ -169,7 +169,7 @@ function TimestampLog() {
     ["02:48:51", "clip 11"],
   ];
   return (
-    <div className="rotate-3 rounded-[2px] bg-[#f4f1ea] p-4 pb-5 font-[family-name:var(--font-hand)] text-[19px] leading-7 text-[#2b3a67] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)] [background-image:linear-gradient(#b9c6dd_1px,transparent_1px)] [background-position:0_10px] [background-size:100%_28px]">
+    <div className="rotate-3 rounded-[2px] bg-[#f4f1ea] p-4 pb-5 font-[family-name:var(--font-hand)] text-[19px] leading-7 text-[#2b3a67] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.22)] [background-image:linear-gradient(#b9c6dd_1px,transparent_1px)] [background-position:0_10px] [background-size:100%_28px]">
       {rows.map(([time, note], index) => (
         <div key={time} className="flex justify-between gap-4">
           <span className={index === 1 ? "line-through" : undefined}>
@@ -186,7 +186,7 @@ function TimestampLog() {
 function PaperStrip() {
   return (
     <div className="relative rotate-6">
-      <div className="overflow-hidden rounded-[2px] bg-[#fbfaf6] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)] [background-image:linear-gradient(#f2c9c4_1px,transparent_1px),linear-gradient(90deg,#f2c9c4_1px,transparent_1px)] [background-size:12px_12px]">
+      <div className="overflow-hidden rounded-[2px] bg-[#fbfaf6] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.22)] [background-image:linear-gradient(#f2c9c4_1px,transparent_1px),linear-gradient(90deg,#f2c9c4_1px,transparent_1px)] [background-size:12px_12px]">
         <svg viewBox="0 0 360 220" className="block w-full">
           {Array.from({ length: 9 }, (_, row) => (
             <path
@@ -210,7 +210,7 @@ function PaperStrip() {
           />
         </svg>
       </div>
-      <div className="absolute -bottom-10 left-6 w-40 -rotate-[9deg] bg-[#f5d76e] p-3 font-[family-name:var(--font-hand)] text-[20px] leading-6 text-[#3b3320] shadow-[0_18px_30px_-12px_rgba(0,0,0,0.7)]">
+      <div className="absolute -bottom-10 left-6 w-40 -rotate-[9deg] bg-[#f5d76e] p-3 font-[family-name:var(--font-hand)] text-[20px] leading-6 text-[#3b3320] shadow-[0_18px_30px_-12px_rgba(0,0,0,0.2)]">
         Find the video for 00:12:02
       </div>
     </div>
