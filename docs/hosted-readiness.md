@@ -11,8 +11,9 @@ not a patient-data service or real EEG analysis deployment.
 - The Vercel UI and API proxy both responded. A synthetic 120-second, 18-channel,
   256 Hz EDF archive completed the upload and preparation workflow.
 - The browser result page loaded, displayed the development-stub warning and
-  waveform, and seeking moved from 0:18 to 0:30. The development stub returned
-  flagged windows; these are synthetic scores, not model findings.
+  waveform, and seeking worked in two runs (0:18 to 0:30, then 0:02 to 0:03).
+  The development stub returned flagged windows; these are synthetic scores,
+  not model findings.
 - Earlier hosted API checks read four waveform ranges, confirmed a second
   account received `404` for the first account's case/session/recording/source
   data, and confirmed deletion removed the tested case and its source reads.
@@ -23,6 +24,22 @@ not a patient-data service or real EEG analysis deployment.
   473 ms; case and patient-profile API reads took 320 ms and 380 ms. Result
   overview took 747 ms for a 351.71 kB JSON response. Two 12-second waveform
   reads took 1.77 and 1.60 seconds and returned about 756–758 kB of JSON each.
+- A later warm desktop Chrome run used a 43,409-byte synthetic patient folder
+  containing a 120-second EDF and a synthetic DOCX. Login form readiness took
+  1.21 seconds; registration 1.12 seconds; folder selection to review 1.34
+  seconds; draft upload 438 ms (56 ms server time); and finalization 398 ms
+  (23 ms server time). Upload start through completed processing took 6.31
+  seconds. Opening the result and waiting for its waveform canvas took 4.02
+  seconds. The overview took 613 ms (59 kB transferred, 915 kB decoded); one
+  12-second waveform response took 1.00 second (255 kB transferred, 618 kB
+  decoded). Seeking one second took 31 ms. Deleting the synthetic case returned
+  `204`, and a subsequent session read returned `404`.
+- That browser run also exposed one expected-policy `403`: the hosted upload UI
+  tried `POST /api/patient-report` for the DOCX, while that endpoint is
+  intentionally restricted to loopback development. The open PR changes the
+  hosted UI to skip that request and explain that the report is retained
+  encrypted but its text is not extracted. This frontend fix must be deployed
+  before confirming the browser has no `403` for report selection.
 
 These are synthetic, single-browser measurements, not a repeatable performance
 benchmark or a clinical validation. Render's sleep/wake delay dominates the

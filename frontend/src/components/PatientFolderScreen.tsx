@@ -335,6 +335,12 @@ export function PatientFolderScreen({
       );
       return;
     }
+    if (process.env.NODE_ENV !== "development") {
+      setReportMessage(
+        "This hosted demo retains the report with the encrypted EEG source, but does not extract its text. Add relevant details manually.",
+      );
+      return;
+    }
     setReportReading(true);
     setReportMessage("Reading the report on this device…");
     const controller = new AbortController();
