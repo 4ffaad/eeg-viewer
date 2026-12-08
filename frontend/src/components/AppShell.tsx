@@ -102,6 +102,15 @@ function WorkspaceAccount({
   );
 }
 
+function BackendWakeHint() {
+  return (
+    <p className="mt-3 max-w-sm text-sm leading-6 text-ink-muted">
+      The free demo backend may be waking up. Its first request after inactivity
+      can take up to a minute.
+    </p>
+  );
+}
+
 /** Top-level routes that belong to the signed-in workspace. */
 const WORKSPACE_ROUTES = [
   "/analysis",
@@ -231,12 +240,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <div className="text-center">
           <p className="text-sm text-ink-muted">Checking workspace access…</p>
-          {showBackendWakeHint && (
-            <p className="mt-3 max-w-sm text-sm leading-6 text-ink-muted">
-              The free demo backend may be waking up. Its first request after
-              inactivity can take up to a minute.
-            </p>
-          )}
+          {showBackendWakeHint && <BackendWakeHint />}
         </div>
       </main>
     );
@@ -346,12 +350,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <p className="text-sm text-ink-muted">
                     Checking workspace access…
                   </p>
-                  {showBackendWakeHint && (
-                    <p className="mt-3 max-w-sm text-sm leading-6 text-ink-muted">
-                      The free demo backend may be waking up. Its first request
-                      after inactivity can take up to a minute.
-                    </p>
-                  )}
+                  {showBackendWakeHint && <BackendWakeHint />}
                 </div>
               </div>
             )}

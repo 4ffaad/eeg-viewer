@@ -37,6 +37,25 @@ class RegistrationClosed(RuntimeError):
     """Raised when the public demo has reached its account cap."""
 
 
+class InvalidDemoInvite(ValueError):
+    """Raised when public-demo account registration lacks its invite code."""
+
+
+def validate_demo_registration_invite(invite_code: str | None) -> None:
+    """Require the owner-managed invite code when public demo sign-up is active."""
+
+    if os.getenv("APP_ENV", "development").strip().lower() != "demo":
+        return
+    expected = os.getenv("DEMO_REGISTRATION_INVITE_CODE", "").strip()
+    supplied = (invite_code or "").strip()
+    if not expected or not supplied or not hmac.compare_digest(
+        expected.encode("utf-8"), supplied.encode("utf-8")
+    ):
+        raise InvalidDemoInvite(
+            "Sign-up is closed or the invitation is invalid. Ask the workspace owner."
+        )
+
+
 def demo_account_cap() -> int | None:
     """Return the public demo's total account cap, or ``None`` outside the demo."""
 
