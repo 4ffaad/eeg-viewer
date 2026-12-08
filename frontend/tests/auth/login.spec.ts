@@ -129,3 +129,26 @@ test("shows the free-backend wake-up message during a slow session check", async
     page.getByRole("heading", { name: "Sign in to Epoch" }),
   ).toBeVisible();
 });
+
+test("shows the free-backend wake-up message on a direct workspace visit", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/session", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        authenticated: false,
+        mode: "local-accounts",
+        user: null,
+      }),
+    });
+  });
+
+  await page.goto("/dashboard");
+  await expect(
+    page.getByText(/free demo backend may be waking up/i),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/login/);
+});

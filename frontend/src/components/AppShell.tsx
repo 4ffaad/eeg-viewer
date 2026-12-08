@@ -134,17 +134,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isUpload = pathname === "/upload";
   const isDashboard = pathname.startsWith("/dashboard");
   const isLogin = pathname === "/login";
-
-  useEffect(() => {
-    if (
-      authStatus !== "loading" ||
-      !isLogin ||
-      process.env.NEXT_PUBLIC_DEMO_MODE !== "true"
-    )
-      return;
-    const timer = window.setTimeout(() => setShowBackendWakeHint(true), 2500);
-    return () => window.clearTimeout(timer);
-  }, [authStatus, isLogin]);
   // Only real workspace routes need a session. The landing page and unknown
   // URLs (which render the 404 page) skip the session check, the login
   // redirect and the workspace chrome.
@@ -152,6 +141,17 @@ export function AppShell({ children }: { children: ReactNode }) {
     (route) => pathname === route || pathname.startsWith(`${route}/`),
   );
   const isPublic = !isLogin && !isWorkspaceRoute;
+
+  useEffect(() => {
+    if (
+      authStatus !== "loading" ||
+      (!isLogin && !isWorkspaceRoute) ||
+      process.env.NEXT_PUBLIC_DEMO_MODE !== "true"
+    )
+      return;
+    const timer = window.setTimeout(() => setShowBackendWakeHint(true), 2500);
+    return () => window.clearTimeout(timer);
+  }, [authStatus, isLogin, isWorkspaceRoute]);
   const logoContext = isVideoDetection
     ? "detection"
     : isUpload
@@ -342,9 +342,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className="grid min-h-[50vh] place-items-center px-6"
                 aria-live="polite"
               >
-                <p className="text-sm text-ink-muted">
-                  Checking workspace access…
-                </p>
+                <div className="text-center">
+                  <p className="text-sm text-ink-muted">
+                    Checking workspace access…
+                  </p>
+                  {showBackendWakeHint && (
+                    <p className="mt-3 max-w-sm text-sm leading-6 text-ink-muted">
+                      The free demo backend may be waking up. Its first request
+                      after inactivity can take up to a minute.
+                    </p>
+                  )}
+                </div>
               </div>
             )}
           </main>
