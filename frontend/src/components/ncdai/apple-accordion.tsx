@@ -1,5 +1,11 @@
 "use client";
 
+/*
+ * Apple Accordion by Chánh Đại (ncdai), https://chanhdai.com/components/apple-accordion
+ * MIT License. Installed with `shadcn add @ncdai/apple-accordion`; changed
+ * only to use Hugeicons in place of lucide-react, per DESIGN.md.
+ */
+
 import {
   Children,
   createContext,
