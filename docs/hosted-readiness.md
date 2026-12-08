@@ -39,7 +39,9 @@ not a patient-data service or real EEG analysis deployment.
   intentionally restricted to loopback development. The open PR changes the
   hosted UI to skip that request and explain that the report is retained
   encrypted but its text is not extracted. This frontend fix must be deployed
-  before confirming the browser has no `403` for report selection.
+  before confirming the live browser has no `403` for report selection. A local
+  production build of the PR showed the explanation, made zero requests to the
+  report endpoint, and had no same-origin HTTP errors.
 
 These are synthetic, single-browser measurements, not a repeatable performance
 benchmark or a clinical validation. Render's sleep/wake delay dominates the
