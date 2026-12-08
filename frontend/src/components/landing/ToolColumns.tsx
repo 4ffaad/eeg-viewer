@@ -22,13 +22,13 @@ const TILES: { tag: string; title: string; text: string; art: ReactNode }[] = [
     tag: "Intake",
     title: "EEG intake",
     text: "Choose one patient folder. Recordings, clips and an optional report become one case, encrypted on arrival.",
-    art: <Shot src="/landing/intake.webp" width={1400} height={503} />,
+    art: <Shot src="/landing/intake.webp" />,
   },
   {
     tag: "Review",
     title: "Signal viewer",
     text: "Page through the whole recording on its bipolar channels, with timing, gaps and annotations kept.",
-    art: <Shot src="/landing/viewer-trace.webp" width={1200} height={568} />,
+    art: <Shot src="/landing/viewer-trace.webp" />,
   },
   {
     tag: "Scores",
@@ -116,25 +116,19 @@ function StackCard({
   );
 }
 
-/** A real app screenshot entering from the lower right of the card. */
-function Shot({
-  src,
-  width,
-  height,
-}: {
-  src: string;
-  width: number;
-  height: number;
-}) {
+/**
+ * A real app screenshot, zoomed to fill the panel from its top-left corner
+ * and bleeding off the right and bottom edges.
+ */
+function Shot({ src }: { src: string }) {
   return (
-    <div className="absolute bottom-0 left-8 right-0 top-8 overflow-hidden rounded-tl-[14px] shadow-[0_0_0_1px_rgba(0,0,0,0.07)] sm:left-9">
+    <div className="absolute bottom-0 left-6 right-0 top-6 overflow-hidden rounded-tl-[16px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.07),0_20px_40px_-24px_rgba(0,0,0,0.25)] sm:left-10 sm:top-10">
       <Image
         src={src}
         alt=""
-        width={width}
-        height={height}
-        sizes="(min-width: 768px) 520px, 90vw"
-        className="h-auto w-[34rem] max-w-none"
+        fill
+        sizes="(min-width: 768px) 1100px, 160vw"
+        className="object-cover object-left-top"
       />
     </div>
   );
