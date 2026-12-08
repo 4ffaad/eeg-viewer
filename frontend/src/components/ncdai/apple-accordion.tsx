@@ -13,12 +13,13 @@ import {
 import type { ComponentProps, RefObject } from "react";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  ChevronDownIcon,
-  ChevronUpIcon,
-  CirclePlusIcon,
-  XIcon,
-} from "lucide-react";
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  Cancel01Icon,
+  PlusSignCircleIcon,
+} from "@hugeicons/core-free-icons";
 import { flushSync } from "react-dom";
 
 import { cn } from "@/lib/utils";
@@ -369,7 +370,9 @@ function AppleAccordionTriggerIcon({
       )}
       {...props}
     >
-      {children ?? <CirclePlusIcon strokeWidth={1.5} />}
+      {children ?? (
+        <HugeiconsIcon icon={PlusSignCircleIcon} strokeWidth={1.5} />
+      )}
     </span>
   );
 }
@@ -465,7 +468,7 @@ function AppleAccordionPrevious({
       )}
       data-slot="apple-accordion-previous"
     >
-      {children ?? <ChevronUpIcon strokeWidth={2.5} />}
+      {children ?? <HugeiconsIcon icon={ArrowUp01Icon} strokeWidth={2.5} />}
     </IconButton>
   );
 }
@@ -489,7 +492,7 @@ function AppleAccordionNext({
       )}
       data-slot="apple-accordion-next"
     >
-      {children ?? <ChevronDownIcon strokeWidth={2.5} />}
+      {children ?? <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2.5} />}
     </IconButton>
   );
 }
@@ -508,7 +511,7 @@ function AppleAccordionClose({
       )}
       data-slot="apple-accordion-close"
     >
-      {children ?? <XIcon strokeWidth={2.5} />}
+      {children ?? <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2.5} />}
     </IconButton>
   );
 }

@@ -212,8 +212,16 @@ export default function LandingPage() {
               />
             </div>
             <p className="mt-4 text-center text-[13px] text-[#86868b]">
-              Real screens from Epoch, on a public de-identified research
-              recording.
+              Real screens from Epoch, showing a recording from the{" "}
+              <a
+                href="https://physionet.org/content/chbmit/1.0.0/"
+                rel="noreferrer"
+                target="_blank"
+                className="underline decoration-white/30 underline-offset-2 hover:text-white"
+              >
+                CHB-MIT Scalp EEG Database
+              </a>{" "}
+              (PhysioNet, ODC-By 1.0).
             </p>
           </div>
         </section>

@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  Activity,
-  EyeOff,
-  Lock,
-  ShieldCheck,
-  Trash2,
-  type LucideIcon,
-} from "lucide-react";
+  Activity01Icon,
+  Delete02Icon,
+  ShieldCheckIcon,
+  SquareLock02Icon,
+  ViewOffIcon,
+} from "@hugeicons/core-free-icons";
 
 /*
  * Privacy guarantees on a slow orbit, one spotlighted at a time in the
@@ -18,29 +18,33 @@ import {
  * spotlight keeps cycling, as a fade only.
  */
 
-const GUARANTEES: { Icon: LucideIcon; title: string; text: string }[] = [
+const GUARANTEES: {
+  Icon: typeof SquareLock02Icon;
+  title: string;
+  text: string;
+}[] = [
   {
-    Icon: Lock,
+    Icon: SquareLock02Icon,
     title: "Encrypted at rest",
     text: "Recordings, clips and reports are AES-GCM encrypted outside the database.",
   },
   {
-    Icon: ShieldCheck,
+    Icon: ShieldCheckIcon,
     title: "Checked against its owner",
     text: "Every media, result and download request, every time.",
   },
   {
-    Icon: EyeOff,
+    Icon: ViewOffIcon,
     title: "No paths exposed",
     text: "API responses carry no filenames, paths or patient references.",
   },
   {
-    Icon: Trash2,
+    Icon: Delete02Icon,
     title: "Plaintext removed",
     text: "Temporary copies are deleted after each read or processing step.",
   },
   {
-    Icon: Activity,
+    Icon: Activity01Icon,
     title: "One fixed model input",
     text: "18 bipolar channels at 256 Hz, in four-second windows.",
   },
@@ -91,7 +95,7 @@ export function PrivacyOrbit() {
             }`}
           >
             <span className="grid size-12 place-items-center rounded-full bg-[#1d1d1f] text-white">
-              <Icon className="size-5" strokeWidth={1.8} />
+              <HugeiconsIcon icon={Icon} className="size-5" strokeWidth={1.8} />
             </span>
             <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1d1d1f]">
               {title}
@@ -120,7 +124,7 @@ export function PrivacyOrbit() {
                 : "border-[#d2d2d7] text-[#6e6e73]"
             }`}
           >
-            <Icon className="size-5" strokeWidth={1.8} />
+            <HugeiconsIcon icon={Icon} className="size-5" strokeWidth={1.8} />
           </span>
         </div>
       ))}
