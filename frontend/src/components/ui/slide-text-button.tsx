@@ -14,7 +14,7 @@ interface SlideTextButtonProps
   text: string;
   hoverText?: string;
   href: string;
-  variant?: "accent" | "light" | "ghost";
+  variant?: keyof typeof VARIANTS;
   icon?: ReactNode;
 }
 
@@ -25,6 +25,9 @@ const VARIANTS = {
     "bg-[#eef2f7] text-[#05070a] hover:bg-white focus-visible:outline-[#4c9aff]",
   ghost:
     "border border-white/15 text-[#eef2f7] hover:bg-white/5 focus-visible:outline-[#4c9aff]",
+  blue: "bg-[#0071e3] text-white hover:bg-[#0077ed] focus-visible:outline-[#0071e3]",
+  outline:
+    "border border-[#86868b]/60 text-[#1d1d1f] hover:bg-black/[0.04] focus-visible:outline-[#0071e3]",
 } as const;
 
 export function SlideTextButton({

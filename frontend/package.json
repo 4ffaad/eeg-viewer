@@ -19,6 +19,7 @@
     "test:e2e:waveform": "NEXT_PUBLIC_USE_API_STUB=false NEXT_PUBLIC_AUTH_MODE=stub NEXT_PUBLIC_ENABLE_SIGNAL_PREVIEW=true playwright test tests/e2e/prepared-waveform.spec.ts tests/e2e/active-refresh.spec.ts --project=desktop"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
     "@hugeicons/core-free-icons": "^4.3.0",
     "@hugeicons/react": "^1.1.10",
     "@primer/react": "38.39.0",
@@ -26,6 +27,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "fflate": "0.8.3",
+    "lucide-react": "^1.89.0",
     "motion": "^13.2.0",
     "next": "^16.3.1",
     "radix-ui": "^1.6.7",
