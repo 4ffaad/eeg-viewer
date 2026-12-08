@@ -42,9 +42,9 @@ const PARTS = [
 ];
 
 const pill =
-  "bg-white shadow-none ring-black/[0.06] not-data-open:hover:bg-white/80 text-[#1d1d1f]";
+  "bg-(--l-card) shadow-none ring-black/[0.06] not-data-open:hover:bg-white/80 text-(--l-ink)";
 const paddle =
-  "bg-white text-[#1d1d1f] shadow-sm ring-black/[0.08] hover:bg-white/80";
+  "bg-(--l-card) text-(--l-ink) shadow-sm ring-black/[0.08] hover:bg-white/80";
 
 export function FolderAccordion() {
   return (
@@ -61,13 +61,13 @@ export function FolderAccordion() {
             value={part.value}
             className={pill}
           >
-            <AppleAccordionTrigger className="text-[#1d1d1f]">
+            <AppleAccordionTrigger className="text-(--l-ink)">
               <AppleAccordionTriggerIcon className="text-[#0071e3]" />
               {part.label}
             </AppleAccordionTrigger>
-            <AppleAccordionContent className="text-[#6e6e73]">
+            <AppleAccordionContent className="text-(--l-muted)">
               <p className="text-[17px] leading-[1.47] tracking-[-0.02em]">
-                <strong className="font-semibold text-[#1d1d1f]">
+                <strong className="font-semibold text-(--l-ink)">
                   {part.title}.
                 </strong>{" "}
                 {part.text}

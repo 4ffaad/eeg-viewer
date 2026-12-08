@@ -87,7 +87,7 @@ export function OldWay() {
                 progress={scrollYProgress}
                 range={[index * step, index * step + step * 2]}
                 reduce={!!reduce}
-                className={after ? "text-[#0066cc]" : "text-[#1d1d1f]"}
+                className={after ? "text-(--l-link)" : "text-(--l-ink)"}
               >
                 {word}
               </Word>{" "}
@@ -143,7 +143,7 @@ function LegacyViewer() {
       </div>
       <svg
         viewBox="0 0 320 170"
-        className="m-1.5 mt-0 block w-[calc(100%-12px)] border border-[#7d848c] bg-white"
+        className="m-1.5 mt-0 block w-[calc(100%-12px)] border border-[#7d848c] bg-(--l-card)"
       >
         {Array.from({ length: 16 }, (_, row) => (
           <path

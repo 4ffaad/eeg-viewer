@@ -91,23 +91,23 @@ function StackCard({
     >
       <motion.article
         style={{ scale }}
-        className="grid origin-top overflow-hidden rounded-[28px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.05),0_-12px_40px_-24px_rgba(0,0,0,0.18)] md:h-[30rem] md:grid-cols-[1fr_1.15fr]"
+        className="grid origin-top overflow-hidden rounded-[28px] bg-(--l-card) shadow-[0_0_0_1px_rgba(0,0,0,0.05),0_-12px_40px_-24px_rgba(0,0,0,0.18)] md:h-[30rem] md:grid-cols-[1fr_1.15fr]"
       >
         <div className="flex flex-col p-8 sm:p-10">
-          <span className="inline-flex w-max items-center gap-2 rounded-[10px] border border-[#1d1d1f] px-3 py-1 text-[13px] font-medium text-[#1d1d1f]">
+          <span className="inline-flex w-max items-center gap-2 rounded-[10px] border border-(--l-ink) px-3 py-1 text-[13px] font-medium text-(--l-ink)">
             <span className="size-2 rounded-[2px] bg-[#1d1d1f]" />
             {String(index + 1).padStart(2, "0")} · {tile.tag}
           </span>
-          <h3 className="mt-8 text-[clamp(1.6rem,2.6vw,2.1rem)] font-semibold leading-tight tracking-[-0.02em] text-[#1d1d1f] md:mt-auto">
+          <h3 className="mt-8 text-[clamp(1.6rem,2.6vw,2.1rem)] font-semibold leading-tight tracking-[-0.02em] text-(--l-ink) md:mt-auto">
             {tile.title}
           </h3>
-          <p className="mt-3 max-w-sm text-pretty text-[17px] leading-[1.47] tracking-[-0.022em] text-[#6e6e73]">
+          <p className="mt-3 max-w-sm text-pretty text-[17px] leading-[1.47] tracking-[-0.022em] text-(--l-muted)">
             {tile.text}
           </p>
         </div>
         <div
           aria-hidden
-          className="relative h-[17rem] bg-[#f5f5f7] bg-[radial-gradient(rgba(0,0,0,0.12)_1px,transparent_1px)] [background-size:16px_16px] md:h-auto"
+          className="relative h-[17rem] bg-(--l-band) bg-[radial-gradient(var(--l-dot)_1px,transparent_1px)] [background-size:16px_16px] md:h-auto"
         >
           {tile.art}
         </div>
@@ -122,7 +122,7 @@ function StackCard({
  */
 function Shot({ src }: { src: string }) {
   return (
-    <div className="absolute bottom-0 left-6 right-0 top-6 overflow-hidden rounded-tl-[16px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.07),0_20px_40px_-24px_rgba(0,0,0,0.25)] sm:left-10 sm:top-10">
+    <div className="absolute bottom-0 left-6 right-0 top-6 overflow-hidden rounded-tl-[16px] bg-(--l-card) shadow-[0_0_0_1px_rgba(0,0,0,0.07),0_20px_40px_-24px_rgba(0,0,0,0.25)] sm:left-10 sm:top-10">
       <Image
         src={src}
         alt=""
@@ -142,9 +142,9 @@ const SCORES = [
 function FlagsArt() {
   return (
     <div className="absolute inset-x-8 bottom-8 top-14 sm:inset-x-9">
-      <div className="relative flex h-full items-end gap-[5px] border-b border-[#d2d2d7]">
-        <span className="absolute inset-x-0 top-1/2 border-t border-dashed border-[#d2d2d7]" />
-        <span className="absolute right-0 top-1/2 -translate-y-full pb-1 text-[12px] text-[#6e6e73]">
+      <div className="relative flex h-full items-end gap-[5px] border-b border-(--l-line)">
+        <span className="absolute inset-x-0 top-1/2 border-t border-dashed border-(--l-line)" />
+        <span className="absolute right-0 top-1/2 -translate-y-full pb-1 text-[12px] text-(--l-muted)">
           Review at 0.50
         </span>
         {SCORES.map((score, i) => (
@@ -161,7 +161,7 @@ function FlagsArt() {
         00:12:02
         <span className="font-normal text-white/60">score 0.81</span>
       </span>
-      <p className="absolute -bottom-6 left-0 text-[12px] text-[#6e6e73]">
+      <p className="absolute -bottom-6 left-0 text-[12px] text-(--l-muted)">
         Synthetic development scores
       </p>
     </div>
@@ -181,19 +181,19 @@ function VideoArt() {
           </span>
         </span>
       </div>
-      <span className="tile-gap absolute left-1/2 top-9 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-[12px] font-medium text-[#1d1d1f] shadow-[0_0_0_1px_rgba(0,0,0,0.08)]">
+      <span className="tile-gap absolute left-1/2 top-9 -translate-x-1/2 whitespace-nowrap rounded-full bg-(--l-card) px-3 py-1.5 text-[12px] font-medium text-(--l-ink) shadow-[0_0_0_1px_rgba(0,0,0,0.08)]">
         No video here
       </span>
       <div className="relative mt-5">
         <div className="flex items-center gap-2">
-          <span className="w-10 text-[12px] text-[#6e6e73]">EEG</span>
+          <span className="w-10 text-[12px] text-(--l-muted)">EEG</span>
           <span className="h-2 flex-1 rounded-full bg-[#0071e3]/70" />
         </div>
         <div className="mt-2.5 flex items-center gap-2">
-          <span className="w-10 text-[12px] text-[#6e6e73]">Video</span>
+          <span className="w-10 text-[12px] text-(--l-muted)">Video</span>
           <span className="relative h-2 flex-1">
             <span className="absolute inset-y-0 left-0 w-[44%] rounded-full bg-[#1d1d1f]/55" />
-            <span className="absolute inset-y-0 left-[44%] w-[16%] border-y border-dashed border-[#d2d2d7]" />
+            <span className="absolute inset-y-0 left-[44%] w-[16%] border-y border-dashed border-(--l-line)" />
             <span className="absolute inset-y-0 left-[60%] right-0 rounded-full bg-[#1d1d1f]/55" />
           </span>
         </div>
@@ -203,7 +203,7 @@ function VideoArt() {
           </span>
         </div>
       </div>
-      <p className="mt-4 flex justify-between text-[12px] text-[#6e6e73]">
+      <p className="mt-4 flex justify-between text-[12px] text-(--l-muted)">
         <span>On the EEG clock</span>
         <span className="tabular-nums">00:12:03</span>
       </p>
