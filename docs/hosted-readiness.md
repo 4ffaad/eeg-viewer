@@ -35,6 +35,12 @@ min/max display envelope so spikes and gaps remain visible.
 - Render is configured with `APP_ENV=demo` and `MODEL_RUNTIME=stub`. Scores
   are development data by design. The demo startup guard prevents enabling the
   local H5 model or video analysis on this service.
+- On 9 December, the local ignored H5 artifact matched its reviewed contract
+  hash and passed an isolated Docker smoke check with one all-zero synthetic
+  input window. The model returned one finite score marked
+  `uncalibrated_probability`. This verifies loading and inference plumbing only;
+  it does not validate performance on any EEG dataset. The artifact is not in
+  Git and is not included in the Render service.
 - The backend uses local database/file storage. The container's files and
   generated encryption key are temporary. Accounts, uploads, results, and
   encryption keys do not survive restart or redeploy. Do not upload real EEG,
@@ -93,9 +99,11 @@ To support each new acquisition dataset safely:
 6. Validate the full hosted workflow and privacy, retention, access, recovery,
    monitoring, and incident process before handling real data.
 
-The current artifact and contract only support the existing research profile;
-they cannot be generalized to all hospitals, VEEG vendors, montages, or event
-types without new evidence and validation.
+The local H5 research profile has one reviewed model contract; it cannot be
+generalized to all hospitals, VEEG vendors, montages, or event types without
+new evidence and validation. Use the [dataset intake checklist](dataset-intake.md)
+to gather the first dataset's technical requirements without sharing patient
+files in the public demo or source control.
 
 ## Persistence and monitoring decision
 

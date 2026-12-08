@@ -1,8 +1,8 @@
 # Public demo backend for a free Render web service (render.yaml).
 #
 # Synthetic workflow only: APP_ENV=demo forces the labelled development stub,
-# open local-account sign-up, and no video intake. Storage is ephemeral, so
-# every restart or redeploy clears accounts, cases and uploads.
+# invite-gated local-account sign-up, and no video intake. Storage is ephemeral,
+# so every restart or redeploy clears accounts, cases and uploads.
 FROM python:3.12-slim
 
 # MDS01_MAX_EDF_TOTAL_SAMPLES fits the 512 MB free instance: about 30 minutes
