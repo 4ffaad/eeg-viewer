@@ -337,7 +337,7 @@ export function PatientFolderScreen({
     }
     if (process.env.NODE_ENV !== "development") {
       setReportMessage(
-        "This hosted demo retains the report with the encrypted EEG source, but does not extract its text. Add relevant details manually.",
+        "The hosted demo keeps the report encrypted but does not extract its text.",
       );
       return;
     }
