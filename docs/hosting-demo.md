@@ -82,20 +82,24 @@ In Vercel add `DEMO_API_ORIGIN=https://<service>.onrender.com` (Production) and
 redeploy. Open the Vercel URL, choose **Try the demo**, enter the owner-provided
 invite code when creating an account, then upload only synthetic EDF data.
 
-### Lock the backend to the site (recommended)
+### Lock the backend to the site (required for public deployment)
 
 The Render URL can be called directly, which bypasses the site and lets a
-caller choose the address the backend rate-limits by. To close that:
+caller choose the address the backend rate-limits by. Configure the shared
+secret so the backend accepts API requests only through the Vercel proxy:
 
 1. Generate one secret of at least 32 characters, for example with
    `openssl rand -hex 32`.
-2. Add it as `EDGE_SHARED_SECRET` in **both** Vercel (Production) and the
-   Render service, then redeploy both.
+2. Add it as `EDGE_SHARED_SECRET` in Vercel (**Production**) and redeploy the
+   latest frontend deployment.
+3. Add the exact same value as `EDGE_SHARED_SECRET` in the Render service;
+   Render restarts the backend after saving.
 
 `frontend/src/proxy.ts` then adds the secret and Vercel's client address to
-every `/api` request. The backend answers `403` to any other request except
-`/health`, and rate-limits by the address Vercel reported. If the secret is set
-on only one side, the site stops working with `403`; set it on both or neither.
+every `/api` request. The backend answers `403` to direct API requests and
+continues to expose `/health` for liveness checks. If the secret values do not
+match, the site API returns `403`; compare the two environment variables and
+redeploy after changing either one.
 
 ## Free-tier limits
 
