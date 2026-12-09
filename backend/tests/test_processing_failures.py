@@ -282,6 +282,13 @@ class ProcessingFailureTests(unittest.TestCase):
         database = create_engine("sqlite://", connect_args={"check_same_thread": False})
         self.addCleanup(database.dispose)
         SQLModel.metadata.create_all(database)
+        with database.begin() as connection:
+            connection.exec_driver_sql(
+                """CREATE TRIGGER fail_waveform_preparation
+                BEFORE UPDATE OF waveform_state ON recordings
+                WHEN NEW.waveform_state = 'preparing'
+                BEGIN SELECT RAISE(ABORT, 'synthetic waveform write failure'); END"""
+            )
         with Session(database) as db:
             db.add(
                 EEGSession(
@@ -306,7 +313,6 @@ class ProcessingFailureTests(unittest.TestCase):
                 record.status = RecordingStatus.INFERRED
                 record.original_artifact_path = "/private/retained.edf.enc"
                 record.duration_seconds = 120.0
-                record.waveform_state = "preparing"
                 db.add(record)
                 db.commit()
 
@@ -323,10 +329,6 @@ class ProcessingFailureTests(unittest.TestCase):
                 patch(
                     "backend.app.services.processing_service._process_record",
                     side_effect=complete_inference,
-                ),
-                patch(
-                    "backend.app.services.waveform_service.prepare_waveform",
-                    side_effect=RuntimeError("synthetic optional waveform failure"),
                 ),
             ):
                 process_session("SES-WAVEFORM-OPTIONAL")
