@@ -19,25 +19,61 @@ jobs:
           python - <<'PY'
           import json
           import time
+          from urllib.error import HTTPError
           from urllib.request import Request, urlopen
 
           targets = [
-              ("backend health", "https://mds01-demo-api.onrender.com/health", True),
-              ("public site", "https://eeg-viewer-demo.vercel.app/", False),
+              (
+                  "backend health",
+                  "https://mds01-demo-api.onrender.com/health",
+                  200,
+                  lambda body: json.loads(body).get("status") == "ok",
+              ),
+              ("public site", "https://eeg-viewer-demo.vercel.app/", 200, lambda body: bool(body)),
+              (
+                  "Vercel API proxy",
+                  "https://eeg-viewer-demo.vercel.app/api/auth/session",
+                  200,
+                  lambda body: (
+                      (payload := json.loads(body)).get("authenticated") is False
+                      and payload.get("mode") == "local-accounts"
+                      and payload.get("user") is None
+                  ),
+              ),
+              (
+                  "backend edge-secret guard",
+                  "https://mds01-demo-api.onrender.com/api/auth/session",
+                  403,
+                  None,
+              ),
           ]
 
-          for label, url, expect_json in targets:
+          for label, url, expected_status, validate_body in targets:
               deadline = time.monotonic() + 300
               last_error = None
               while time.monotonic() < deadline:
                   try:
-                      request = Request(url, headers={"User-Agent": "epoch-demo-health-check"})
-                      with urlopen(request, timeout=100) as response:
-                          body = response.read(64 * 1024)
-                          if response.status != 200:
-                              raise RuntimeError(f"HTTP {response.status}")
-                          if expect_json and json.loads(body).get("status") != "ok":
-                              raise RuntimeError("unexpected health response")
+                      request = Request(
+                          url,
+                          headers={
+                              "Accept": "application/json",
+                              "User-Agent": "epoch-demo-health-check",
+                          },
+                      )
+                      try:
+                          response = urlopen(request, timeout=100)
+                      except HTTPError as error:
+                          with error:
+                              status = error.code
+                              body = error.read(64 * 1024)
+                      else:
+                          with response:
+                              status = response.status
+                              body = response.read(64 * 1024)
+                      if status != expected_status:
+                          raise RuntimeError(f"HTTP {status}; expected {expected_status}")
+                      if validate_body is not None and not validate_body(body):
+                          raise RuntimeError("unexpected health response")
                       print(f"{label}: healthy")
                       break
                   except Exception as error:

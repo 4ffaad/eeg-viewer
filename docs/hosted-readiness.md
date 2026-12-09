@@ -32,8 +32,11 @@ not a patient-data service or real EEG analysis deployment.
   seconds. Opening the result and waiting for its waveform canvas took 4.02
   seconds. The overview took 613 ms (59 kB transferred, 915 kB decoded); one
   12-second waveform response took 1.00 second (255 kB transferred, 618 kB
-  decoded). Seeking one second took 31 ms. Deleting the synthetic case returned
-  `204`, and a subsequent session read returned `404`.
+  decoded). The slider's `aria-valuetext` changed 31 ms after a one-second
+  arrow-key move. That measures cursor feedback only; it does not include an
+  uncached waveform request or the updated canvas render, so full seek latency
+  remains unmeasured. Deleting the synthetic case returned `204`, and a
+  subsequent session read returned `404`.
 - That browser run also exposed one expected-policy `403`: the hosted upload UI
   tried `POST /api/patient-report` for the DOCX, while that endpoint is
   intentionally restricted to loopback development. The open PR changes the
@@ -69,12 +72,15 @@ min/max display envelope so spikes and gaps remain visible.
   The code is shared and reusable, and does not verify email ownership. Existing
   accounts can still sign in. Rotate the code after a leak; use a verified
   identity provider for real access control.
-- `.github/workflows/hosted-demo-health.yml` checks `/health` and the public
-  home page hourly, with retries for Render wake-up. It checks liveness and
-  HTTP reachability only; it does not test database durability, model assets,
-  upload processing, or alert delivery. Enable GitHub failed-workflow email
-  notifications in the account's notification settings if email alerts are
-  wanted. Render deployment-failure notifications remain a separate control.
+- `.github/workflows/hosted-demo-health.yml` checks `/health`, the public home
+  page, and the unauthenticated auth-session API through Vercel hourly, with
+  retries for Render wake-up. It also confirms that the direct backend rejects
+  the same API request without the edge secret. These probes cover the public
+  proxy and configured edge gate; they do not test database durability, model
+  assets, or upload processing. They do not confirm alert delivery. Enable
+  GitHub failed-workflow email notifications in the account's notification
+  settings if email alerts are wanted. Render deployment-failure notifications
+  remain a separate control.
 - `render.yaml` now requests auto-deploy after CI checks pass, but Render's
   connected branch is configured in the dashboard and is not recorded in that
   file. The 9 December deployment was manually triggered. Render disables
