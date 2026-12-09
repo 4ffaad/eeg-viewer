@@ -43,6 +43,7 @@ from backend.app.services.auth_service import ensure_demo_admin, purge_expired_a
 from backend.app.services.processing_service import eeg_retention_loop, sweep_interrupted_sessions
 from backend.app.services.session_service import draft_retention_loop, sweep_expired_upload_drafts
 from backend.app.services.case_source_report_service import cleanup_orphaned_case_source_reports
+from backend.app.services.object_storage import validate_object_storage_configuration
 
 
 LOGGER = logging.getLogger(__name__)
@@ -113,6 +114,7 @@ async def lifespan(_: FastAPI):
     mode, _domain, _audience = auth_configuration()
     validate_public_demo_profile()
     validate_edge_secret_configuration()
+    await asyncio.to_thread(validate_object_storage_configuration)
     validate_local_research_profile(mode)
     if mode == "local-accounts":
         with Session(engine) as db:

@@ -1,14 +1,31 @@
 #!/bin/sh
 set -eu
 
+storage_backend="$(printf '%s' "${MDS01_OBJECT_STORAGE_BACKEND-filesystem}" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+case "$storage_backend" in
+  filesystem|s3) ;;
+  *)
+    echo "MDS01_OBJECT_STORAGE_BACKEND must be filesystem or s3." >&2
+    exit 1
+    ;;
+esac
+MDS01_OBJECT_STORAGE_BACKEND="$storage_backend"
+export MDS01_OBJECT_STORAGE_BACKEND
+
 if [ -z "${CORS_ORIGINS:-}" ]; then
   echo "Set the CORS_ORIGINS environment variable to the HTTPS frontend URL (for example https://your-app.vercel.app)." >&2
   exit 1
 fi
 
-# Storage is ephemeral on the free tier, so a per-boot key is acceptable when
-# no MDS01_STORAGE_KEY is configured: nothing encrypted outlives the container.
-if [ -z "${MDS01_STORAGE_KEY:-}" ]; then
+# S3-backed encrypted artifacts must survive restarts, so their encryption key
+# must be configured and backed up independently of the object store.
+if [ "$MDS01_OBJECT_STORAGE_BACKEND" = "s3" ] && [ -z "${MDS01_STORAGE_KEY:-}" ]; then
+  echo "MDS01_STORAGE_KEY is required when MDS01_OBJECT_STORAGE_BACKEND=s3." >&2
+  exit 1
+fi
+
+# Keep the ephemeral key only for the existing filesystem-backed demo mode.
+if [ "$MDS01_OBJECT_STORAGE_BACKEND" = "filesystem" ] && [ -z "${MDS01_STORAGE_KEY:-}" ]; then
   MDS01_STORAGE_KEY="$(python -c 'import base64, os; print(base64.b64encode(os.urandom(32)).decode())')"
   export MDS01_STORAGE_KEY
   echo "MDS01_STORAGE_KEY not set; generated an ephemeral key for this boot." >&2
