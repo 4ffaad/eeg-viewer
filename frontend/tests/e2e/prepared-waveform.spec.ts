@@ -156,6 +156,84 @@ test("@waveform-api prepared overview seeks, prefetches, reuses pages and ignore
   });
 });
 
+test("@waveform-api seek timing waits for an uncached response and drawn page, then reuses a cached page", async ({
+  page,
+}, testInfo) => {
+  const reads: number[] = [];
+  let release: () => void = () => {};
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const isTarget = (url: URL) =>
+    url.pathname.endsWith("/signal") &&
+    url.searchParams.get("start_seconds") === "84";
+  await mockRecording(page, {
+    onSignal: async (start) => {
+      reads.push(start);
+      if (start === 84) await pending;
+    },
+  });
+  const canvas = page.getByTestId("eeg-waveform-canvas");
+  const seek = page.getByRole("slider", { name: "Seek through recording" });
+  const drawnPage = async (start: number) => {
+    await expect(canvas).toHaveAttribute("data-view-start", String(start));
+    await expect(canvas).toHaveAttribute("data-view-end", String(start + 12));
+    await expect(canvas).toHaveAttribute("data-sampling-rate", "256");
+    await expect(canvas).toHaveAttribute("data-channel-count", "1");
+    // This attribute is written by the drawing effect after it draws samples.
+    await expect(canvas).toHaveAttribute("data-visible-samples", "3072");
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  };
+  await drawnPage(0);
+  expect(reads).not.toContain(84);
+  const requested = page.waitForRequest((request) =>
+    isTarget(new URL(request.url())),
+  );
+  const responded = page.waitForResponse((response) =>
+    isTarget(new URL(response.url())),
+  );
+  const started = performance.now();
+  try {
+    await seek.fill("84");
+    await requested;
+    // A changed seek control alone must not count as a completed page seek.
+    await expect(seek).toHaveValue("84");
+    await expect(canvas).toHaveCount(0);
+  } finally {
+    release();
+  }
+  const response = await responded;
+  expect(response.ok()).toBe(true);
+  expect(await response.finished()).toBeNull();
+  const responseFinishedMs = performance.now() - started;
+  await drawnPage(84);
+  const uncachedPageReadyMs = performance.now() - started;
+  expect(reads.filter((start) => start === 84)).toHaveLength(1);
+
+  const revisitStarted = performance.now();
+  await seek.fill("0");
+  await drawnPage(0);
+  const cachedPageReadyMs = performance.now() - revisitStarted;
+  // Observe beyond the foreground seek debounce to catch an unwanted refetch.
+  await page.waitForTimeout(250);
+  expect(reads.filter((start) => start === 0)).toHaveLength(1);
+  await testInfo.attach("synthetic-seek-timing", {
+    contentType: "application/json",
+    body: JSON.stringify({
+      scope:
+        "Synthetic HTTP-adapter fixture; includes Playwright assertions and a controlled response gate, not hosted API performance or an SLO.",
+      responseFinishedMs,
+      uncachedPageReadyMs,
+      cachedPageReadyMs,
+    }),
+  });
+});
+
 test("@waveform-api preparation is explicit, pauses hidden polling and stops at ready", async ({
   page,
 }) => {
