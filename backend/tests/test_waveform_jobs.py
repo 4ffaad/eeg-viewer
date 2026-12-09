@@ -2,10 +2,11 @@
 import unittest
 from unittest.mock import patch
 from sqlalchemy.pool import StaticPool
-from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel import Session, SQLModel, create_engine, select
 from fastapi.testclient import TestClient
 
 from backend.app.database.models.auth import User
+from backend.app.database.models.clinical_access_event import ClinicalAccessEvent
 from backend.app.database.models.eeg import EEGRecording, EEGSession, AnalysisStatus
 from backend.app.database.db import get_session
 from backend.app.core.security import require_api_auth, require_owner_auth
@@ -86,3 +87,54 @@ class WaveformJobsTests(unittest.TestCase):
         release.assert_called_once()
         self.db.refresh(self.record)
         self.assertEqual(self.record.waveform_state, 'failed')
+
+    def test_background_database_open_failure_marks_preparation_failed(self):
+        from backend.app.services import waveform_jobs
+
+        self.record.waveform_state = 'preparing'
+        self.db.add(self.record)
+        self.db.commit()
+        real_session = Session
+        calls = 0
+
+        def open_session(engine):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise RuntimeError('synthetic database connection failure')
+            return real_session(engine)
+
+        with patch.object(waveform_jobs, 'engine', self.engine), \
+             patch.object(waveform_jobs, 'Session', side_effect=open_session), \
+             patch.object(waveform_jobs.processing_capacity, 'release') as release:
+            waveform_jobs.prepare_recording_waveform(self.record.record_id, self.user.id)
+
+        self.assertEqual(calls, 2)
+        release.assert_called_once()
+        self.db.refresh(self.record)
+        self.assertEqual(self.record.waveform_state, 'failed')
+
+    def test_prepare_endpoint_records_clinical_access_event(self):
+        def database():
+            with Session(self.engine) as db:
+                yield db
+
+        app.dependency_overrides[get_session] = database
+        app.dependency_overrides[require_api_auth] = lambda: self.user
+        app.dependency_overrides[require_owner_auth] = lambda: self.user
+        self.addCleanup(app.dependency_overrides.clear)
+        client = TestClient(app, raise_server_exceptions=True)
+        self.addCleanup(client.close)
+
+        with patch.dict('os.environ', {'APP_ENV': 'test', 'AUTH_MODE': 'local-accounts', 'EDGE_SHARED_SECRET': ''}), \
+             patch('backend.app.api.recordings.ENABLE_SIGNAL_PREVIEW', True), \
+             patch('backend.app.services.waveform_jobs.schedule_waveform_preparation'):
+            response = client.post('/api/recordings/REC-WAVE/signal/prepare')
+
+        self.assertEqual(response.status_code, 202, response.text)
+        with Session(self.engine) as db:
+            events = db.exec(select(ClinicalAccessEvent)).all()
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0].actor_user_id, self.user.id)
+        self.assertEqual(events[0].recording_db_id, self.record.id)
+        self.assertEqual(events[0].action, 'waveform_prepare')

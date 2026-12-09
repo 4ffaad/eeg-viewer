@@ -10,6 +10,7 @@ _ACTIONS = {
     "annotation_view",
     "explanation_view",
     "waveform_view",
+    "waveform_prepare",
     "recording_download",
     "session_archive_download",
     "session_report_download",
