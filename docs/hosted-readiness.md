@@ -81,14 +81,13 @@ min/max display envelope so spikes and gaps remain visible.
   GitHub failed-workflow email notifications in the account's notification
   settings if email alerts are wanted. Render deployment-failure notifications
   remain a separate control.
-- `render.yaml` now requests auto-deploy after CI checks pass, but Render's
-  connected branch is configured in the dashboard and is not recorded in that
-  file. The 9 December deployment was manually triggered. Render disables
-  auto-deploy when **Deploy a specific commit** is selected; the report does
-  not say whether that option was used. After this Blueprint change is merged,
-  sync it if Render asks, confirm the service points to `main`, and check that
-  the dashboard shows **After CI Checks Pass**. Confirm the next `main` commit
-  appears in Render's deploy history automatically.
+- `render.yaml` explicitly targets `main` and requests auto-deploy after CI
+  checks pass. The live service still needs a Blueprint sync after merge. A
+  **Deploy a specific commit** action disables auto-deploy, which may explain
+  why the 9 December deployment was manual; the exact cause is unverified.
+  After syncing the Blueprint, confirm the dashboard shows branch `main` and
+  **After CI Checks Pass**, then verify that a later `main` commit appears in
+  Render's deploy history automatically.
 
 ## What it takes to analyze a real VEEG dataset
 
