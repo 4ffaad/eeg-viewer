@@ -6,15 +6,42 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "https://eeg-viewer-demo.vercel.app" },
-    { "key": "backendHealthUrl", "value": "https://mds01-demo-api.onrender.com/health" },
-    { "key": "email", "value": "" },
-    { "key": "password", "value": "" },
-    { "key": "inviteCode", "value": "" },
-    { "key": "sessionId", "value": "" },
-    { "key": "caseId", "value": "" },
-    { "key": "recordId", "value": "" },
-    { "key": "waveStartSeconds", "value": "0" }
+    {
+      "key": "baseUrl",
+      "value": "https://eeg-viewer-demo.vercel.app"
+    },
+    {
+      "key": "backendHealthUrl",
+      "value": "https://mds01-demo-api.onrender.com/health"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "inviteCode",
+      "value": ""
+    },
+    {
+      "key": "sessionId",
+      "value": ""
+    },
+    {
+      "key": "caseId",
+      "value": ""
+    },
+    {
+      "key": "recordId",
+      "value": ""
+    },
+    {
+      "key": "waveStartSeconds",
+      "value": "0"
+    }
   ],
   "item": [
     {
@@ -53,13 +80,23 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Origin", "value": "{{baseUrl}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"invite_code\": \"{{inviteCode}}\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{baseUrl}}/api/auth/register",
             "description": "Run once for a new disposable account. The invite code is required on the hosted demo. Keep the code and password in a private Postman environment."
@@ -70,13 +107,23 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Origin", "value": "{{baseUrl}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{baseUrl}}/api/auth/login"
           }
@@ -85,7 +132,12 @@
           "name": "Current session",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Origin", "value": "{{baseUrl}}" }],
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/auth/session"
           }
         },
@@ -93,7 +145,12 @@
           "name": "Log out",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Origin", "value": "{{baseUrl}}" }],
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/auth/logout"
           }
         }
@@ -115,10 +172,26 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/octet-stream" },
-              { "key": "X-Privacy-Method", "value": "metadata-scrub" }
+              {
+                "key": "Content-Type",
+                "value": "application/octet-stream"
+              },
+              {
+                "key": "X-Privacy-Method",
+                "value": "metadata-scrub"
+              },
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}",
+                "type": "text"
+              }
             ],
-            "body": { "mode": "file", "file": { "src": "" } },
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": ""
+              }
+            },
             "url": "{{baseUrl}}/api/sessions/upload",
             "description": "Select a ZIP containing synthetic EDF data in Postman's binary file picker. This endpoint returns HTTP 202 and queues background processing."
           },
@@ -188,7 +261,13 @@
           "name": "Delete my case",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}",
+                "type": "text"
+              }
+            ],
             "url": "{{baseUrl}}/api/cases/{{caseId}}",
             "description": "This permanently removes the case and linked source data. Send this request only after checking that caseId is a disposable synthetic test case."
           }
