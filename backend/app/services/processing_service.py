@@ -485,7 +485,7 @@ def _mark_waveform_preparation_failed(db: Session, recording_db_id: int | None) 
     try:
         db.rollback()
         record = db.get(EEGRecording, recording_db_id)
-        if record is None or record.waveform_state != "preparing":
+        if record is None or record.waveform_state == "ready":
             return
         record.waveform_state = "failed"
         record.waveform_manifest_path = None
@@ -682,6 +682,9 @@ def process_session(session_id: str) -> None:
                 )
             else:
                 for record in records:
+                    # Keep the scalar identifier before optional DB work can
+                    # expire ORM attributes on a failed flush.
+                    record_db_id = record.id
                     if record.original_artifact_path and record.duration_seconds:
                         try:
                             session.current_stage = "preparing_waveform"
@@ -697,13 +700,13 @@ def process_session(session_id: str) -> None:
                                 else None,
                             )
                             if not prepared:
-                                _mark_waveform_preparation_failed(db, record.id)
+                                _mark_waveform_preparation_failed(db, record_db_id)
                         except Exception as exc:
                             LOGGER.warning(
                                 "Optional waveform preparation failed (error_type=%s).",
                                 type(exc).__name__,
                             )
-                            _mark_waveform_preparation_failed(db, record.id)
+                            _mark_waveform_preparation_failed(db, record_db_id)
 
             final_status = (
                 AnalysisStatus.COMPLETED_WITH_ERRORS
