@@ -279,7 +279,7 @@ def _reconcile_session_cleanup(
     cleanup_succeeded = True
     try:
         cleanup_succeeded = storage.cleanup_session(
-            session.session_id, keep_retained=keep_retained,
+            session.session_id, db=db, keep_retained=keep_retained,
             keep_original=session.retention_policy == "until-deletion",
         ) is not False
     except Exception:
@@ -290,7 +290,7 @@ def _reconcile_session_cleanup(
             not keep_retained or record.status == RecordingStatus.FAILED
         ):
             try:
-                storage.delete_retained_artifact(Path(record.retained_artifact_path))
+                storage.delete_retained_artifact(Path(record.retained_artifact_path), db=db)
             except Exception:
                 cleanup_succeeded = False
             else:
@@ -655,7 +655,7 @@ def process_session(session_id: str) -> None:
                     retained_cleanup_failed = False
                     if failed_record.retained_artifact_path:
                         try:
-                            storage.delete_retained_artifact(Path(failed_record.retained_artifact_path))
+                            storage.delete_retained_artifact(Path(failed_record.retained_artifact_path), db=db)
                         except Exception:
                             retained_cleanup_failed = True
                             LOGGER.warning("Failed EEG artifact cleanup will be retried.")
@@ -1006,7 +1006,7 @@ def _process_record(
         db.rollback()
         if retained_artifact_path:
             try:
-                storage.delete_retained_artifact(Path(retained_artifact_path))
+                storage.delete_retained_artifact(Path(retained_artifact_path), db=db)
             except Exception:
                 LOGGER.warning("Failed EEG artifact cleanup will be retried.")
         _fail_attempt(db, explanation_attempt, _safe_error(exc))

@@ -44,6 +44,10 @@ from backend.app.services.processing_service import eeg_retention_loop, sweep_in
 from backend.app.services.session_service import draft_retention_loop, sweep_expired_upload_drafts
 from backend.app.services.case_source_report_service import cleanup_orphaned_case_source_reports
 from backend.app.services.object_storage import validate_object_storage_configuration
+from backend.app.services.private_storage_deletion_service import (
+    drain_private_prefix_deletions,
+    enqueue_orphaned_session_objects,
+)
 
 
 LOGGER = logging.getLogger(__name__)
@@ -64,6 +68,15 @@ def _sweep_case_source_reports() -> None:
         cleanup_orphaned_case_source_reports(db)
 
 
+def _sweep_private_object_deletions() -> None:
+    """Retry committed private-object deletion requests."""
+
+    with Session(engine) as db:
+        if inspect(engine).has_table("private_storage_deletions"):
+            enqueue_orphaned_session_objects(db)
+            drain_private_prefix_deletions(db)
+
+
 async def case_source_report_retention_loop() -> None:
     """Retry source-report cleanup without exposing private file metadata."""
 
@@ -73,6 +86,17 @@ async def case_source_report_retention_loop() -> None:
             await asyncio.to_thread(_sweep_case_source_reports)
         except Exception:
             LOGGER.exception("Case source report retention sweep failed.")
+
+
+async def private_object_deletion_loop() -> None:
+    """Retry object-store deletion tombstones independently of API requests."""
+
+    while True:
+        await asyncio.sleep(CLEANUP_INTERVAL_SECONDS)
+        try:
+            await asyncio.to_thread(_sweep_private_object_deletions)
+        except Exception:
+            LOGGER.exception("Private object deletion sweep failed.")
 
 
 def validate_local_research_profile(auth_mode: str) -> None:
@@ -136,6 +160,7 @@ async def lifespan(_: FastAPI):
     cleanup_tasks = []
     await asyncio.to_thread(sweep_interrupted_sessions)
     await asyncio.to_thread(_sweep_case_source_reports)
+    await asyncio.to_thread(_sweep_private_object_deletions)
     await asyncio.to_thread(sweep, startup=True)
     await asyncio.to_thread(sweep_video_privacy_jobs, startup=True)
     await asyncio.to_thread(sweep_expired_upload_drafts)
@@ -143,6 +168,7 @@ async def lifespan(_: FastAPI):
     cleanup_tasks.append(asyncio.create_task(auth_session_retention_loop()))
     cleanup_tasks.append(asyncio.create_task(draft_retention_loop()))
     cleanup_tasks.append(asyncio.create_task(case_source_report_retention_loop()))
+    cleanup_tasks.append(asyncio.create_task(private_object_deletion_loop()))
     cleanup_tasks.append(asyncio.create_task(video_privacy_retention_loop()))
     if APP_ENV == "demo":
         from backend.app.services.demo_account_service import demo_account_retention_loop

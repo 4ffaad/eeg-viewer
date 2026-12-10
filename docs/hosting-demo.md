@@ -22,8 +22,11 @@ The backend validates these conditions before serving requests:
   all off
 - `CORS_ORIGINS` is an explicit HTTPS, non-local origin
 
-Video uploads return `503`. Storage is ephemeral: a restart or redeploy clears
-every account and upload. Never use the demo for real patient data.
+Video uploads return `503`. The current Render Blueprint does not configure an
+external database or object store, so a restart or redeploy can clear every
+account and upload. Never use the demo for real patient data. See
+[`durable-storage-migration.md`](durable-storage-migration.md) before enabling
+external persistence; both providers and a stable encryption key are needed.
 
 The demo also bounds account and storage use. Every value below can be changed
 with the environment variable named:
@@ -58,9 +61,11 @@ message, and the uploaded archive is kept.
 4. Wait for the deploy and note the URL, for example
    `https://mds01-demo-api.onrender.com`. `/health` should return `ok`.
 
-The container generates a fresh `MDS01_STORAGE_KEY` each boot, which is fine
-because storage does not persist. Configure the registration invite in the
-Render service environment to allow new demo accounts:
+In filesystem mode, the container generates a fresh `MDS01_STORAGE_KEY` each
+boot; this matches the current ephemeral storage behavior. When using S3,
+configure one stable key as described in the durability guide. Configure the
+registration invite in the Render service environment to allow new demo
+accounts:
 
 1. Generate a random value of at least 32 characters locally, for example
    `openssl rand -hex 32`. Keep it private and do not paste it into GitHub.

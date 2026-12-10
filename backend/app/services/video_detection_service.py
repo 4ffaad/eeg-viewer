@@ -575,7 +575,7 @@ def _rollback_admission_job(db: Session, job: VideoDetectionJob, storage: VideoS
     case_id = job.case_id
     owner_user_id = job.owner_user_id
     try:
-        storage.delete_job(job_id)
+        storage.delete_job(job_id, db=db)
     except Exception:
         LOGGER.warning("Video admission cleanup failed; retaining a terminal retry record.")
         db.rollback()
@@ -636,7 +636,7 @@ def _record_admission_failure(
         job.current_stage = "privacy-review"
     else:
         try:
-            storage.delete_job(job.job_id)
+            storage.delete_job(job.job_id, db=db)
         except Exception:
             _rollback_admission_job(db, job, storage)
             return job
@@ -694,7 +694,7 @@ def _make_private_review_copy(
         job.visualization_path = str(
             storage.store_artifact(job.job_id, output, "video.visualization.mp4")
         )
-        storage.cleanup(job.job_id, keep_retained=True, keep_original=job.retention_expires_at is None)
+        storage.cleanup(job.job_id, db=db, keep_retained=True, keep_original=job.retention_expires_at is None)
         if job.retention_expires_at is not None:
             job.original_path = None
         job.fps = result.fps
@@ -711,7 +711,7 @@ def _make_private_review_copy(
         )
         cleanup_succeeded = True
         try:
-            storage.delete_job(job.job_id)
+            storage.delete_job(job.job_id, db=db)
         except Exception:
             cleanup_succeeded = False
             LOGGER.warning("Rejected video review cleanup is pending.")
@@ -743,7 +743,7 @@ def expire_job(db, job, storage, *, force: bool = False):
     if expired(job) and (force or job.status not in {"processing", "validating"}):
         cleanup_succeeded = True
         try:
-            storage.delete_job(job.job_id)
+            storage.delete_job(job.job_id, db=db)
         except Exception:
             cleanup_succeeded = False
             LOGGER.warning("Expired video cleanup unavailable; retrying next sweep.")
@@ -766,16 +766,14 @@ def public_job(db, job, storage):
     stored_source = Path(job.original_path) if job.original_path else None
     source_available = bool(
         stored_source == expected_source
-        and stored_source.is_file()
-        and not stored_source.is_symlink()
+        and storage.artifact_exists(stored_source)
     )
     expected_review = storage.visualization_path(job.job_id)
     stored_review = Path(job.visualization_path) if job.visualization_path else None
     review_artifact_available = (
         job.status in {"ready", "failed"}
         and stored_review == expected_review
-        and stored_review.is_file()
-        and not stored_review.is_symlink()
+        and storage.artifact_exists(stored_review)
     )
     review_allowed = clinical_review_video_allowed(job)
     playback_status = job.playback_status if job.reference_only else "not_applicable"
@@ -783,8 +781,7 @@ def public_job(db, job, storage):
     stored_playback = Path(job.playback_path) if job.playback_path else None
     converted_playback_available = bool(
         stored_playback == expected_playback
-        and stored_playback.is_file()
-        and not stored_playback.is_symlink()
+        and storage.artifact_exists(stored_playback)
     )
     # Migration 036 retains already-created reference copies in their original
     # encrypted visualization location so existing cases remain playable.
@@ -1362,7 +1359,7 @@ def process_job(_trigger_job_id: str):
             job.visualization_path = str(
                 storage.store_artifact(job_id, visualization, "video.visualization.mp4")
             )
-            storage.cleanup(job_id, keep_retained=True, keep_original=job.retention_expires_at is None)
+            storage.cleanup(job_id, db=db, keep_retained=True, keep_original=job.retention_expires_at is None)
             if job.retention_expires_at is not None:
                 job.original_path = None
             job.video_path = None
@@ -1371,7 +1368,7 @@ def process_job(_trigger_job_id: str):
             db.rollback()
             cleanup_succeeded = True
             try:
-                storage.cleanup(job_id, keep_retained=True, keep_original=job.retention_expires_at is None)
+                storage.cleanup(job_id, db=db, keep_retained=True, keep_original=job.retention_expires_at is None)
             except Exception:
                 cleanup_succeeded = False
                 LOGGER.warning("Cancelled video cleanup unavailable; retrying next sweep.")
@@ -1413,7 +1410,7 @@ def process_job(_trigger_job_id: str):
             if not review_available:
                 cleanup_succeeded = True
                 try:
-                    storage.cleanup(job_id, keep_retained=True, keep_original=job.retention_expires_at is None)
+                    storage.cleanup(job_id, db=db, keep_retained=True, keep_original=job.retention_expires_at is None)
                 except Exception:
                     cleanup_succeeded = False
                     LOGGER.warning("Failed video cleanup unavailable; retrying next sweep.")
@@ -1617,7 +1614,7 @@ def process_reference_playback(job_id: str) -> None:
                 storage.delete_work_file(output)
             if encrypted_output is not None:
                 try:
-                    storage._storage.delete_retained_artifact(encrypted_output)
+                    storage._storage.delete_retained_artifact(encrypted_output, db=db)
                 except Exception:
                     LOGGER.warning("Unreferenced playback ciphertext cleanup is pending.")
             job.playback_status = "failed"
@@ -1661,15 +1658,14 @@ def sweep(*, startup=False):
                 expected_output = storage.playback_path(job.job_id)
                 if (
                     job.playback_path == str(expected_output)
-                    and expected_output.is_file()
-                    and not expected_output.is_symlink()
+                    and storage.artifact_exists(expected_output)
                 ):
                     job.playback_status = "ready"
                     job.current_stage = "reference-playback-ready"
                 else:
-                    if expected_output.exists() and not expected_output.is_symlink():
+                    if storage.artifact_exists(expected_output):
                         try:
-                            storage._storage.delete_retained_artifact(expected_output)
+                            storage._storage.delete_retained_artifact(expected_output, db=db)
                         except Exception:
                             LOGGER.warning("Interrupted playback ciphertext cleanup is pending.")
                     job.playback_status = "conversion_required"
@@ -1684,6 +1680,7 @@ def sweep(*, startup=False):
                     storage.cleanup_stale_playback(ready_job.job_id)
                     storage.cleanup(
                         ready_job.job_id,
+                        db=db,
                         keep_retained=True,
                         preserve_playback=True,
                         keep_original=ready_job.retention_expires_at is None,
@@ -1696,7 +1693,7 @@ def sweep(*, startup=False):
         for job in jobs:
             if job.status == "expired":
                 try:
-                    storage.delete_job(job.job_id)
+                    storage.delete_job(job.job_id, db=db)
                 except Exception:
                     logging.getLogger(__name__).warning(
                         "Expired video cleanup unavailable; retrying next sweep."
@@ -1711,6 +1708,7 @@ def sweep(*, startup=False):
                         storage.cleanup_stale_playback(job.job_id)
                         storage.cleanup(
                             job.job_id,
+                            db=db,
                             keep_retained=True,
                             preserve_playback=True,
                             keep_original=job.retention_expires_at is None,
@@ -1720,7 +1718,7 @@ def sweep(*, startup=False):
                     continue
                 cleanup_succeeded = True
                 try:
-                    storage.cleanup(job.job_id, keep_retained=True, keep_original=job.retention_expires_at is None)
+                    storage.cleanup(job.job_id, db=db, keep_retained=True, keep_original=job.retention_expires_at is None)
                 except Exception:
                     cleanup_succeeded = False
                     LOGGER.warning("Failed video cleanup unavailable; retrying next sweep.")
@@ -1734,7 +1732,7 @@ def sweep(*, startup=False):
             if startup and job.status in {"queued", "processing"}:
                 cleanup_succeeded = True
                 try:
-                    storage.cleanup(job.job_id, keep_retained=True, keep_original=job.retention_expires_at is None)
+                    storage.cleanup(job.job_id, db=db, keep_retained=True, keep_original=job.retention_expires_at is None)
                 except Exception:
                     cleanup_succeeded = False
                     logging.getLogger(__name__).warning(
@@ -1748,7 +1746,7 @@ def sweep(*, startup=False):
                 db.add(job)
                 db.commit()
             if startup and job.status == "ready":
-                storage.cleanup(job.job_id, keep_retained=True, keep_original=job.retention_expires_at is None)
+                storage.cleanup(job.job_id, db=db, keep_retained=True, keep_original=job.retention_expires_at is None)
             expire_job(db, job, storage)
         pending_metadata = [
             job.job_id
@@ -1817,11 +1815,11 @@ def _make_unblurred_review_copy(db, storage, job, source=None):
         job.review_privacy_method = "unblurred-owner-source"
         job.fps = float(info["fps"])
         job.duration_seconds = review_frame_count / job.fps
-        storage.cleanup(job.job_id, keep_retained=True, keep_original=True)
+        storage.cleanup(job.job_id, db=db, keep_retained=True, keep_original=True)
         db.add(job)
         db.commit()
         return True
     except Exception as exc:
         LOGGER.warning("Owner review conversion failed (error_type=%s).", type(exc).__name__)
-        storage.cleanup(job.job_id, keep_retained=True, keep_original=True)
+        storage.cleanup(job.job_id, db=db, keep_retained=True, keep_original=True)
         return False

@@ -1,111 +1,100 @@
-# Durable storage migration plan
+# Durable storage for the hosted demo
 
-## Current state
+## Current deployment state
 
-The hosted Render service uses local files and a local database unless those
-services are configured externally. Render's free web filesystem is ephemeral.
-The current storage implementation keeps encrypted EEG and video files outside
-PostgreSQL, but its APIs and services still depend on local `Path` objects.
-The source-report service has its own encrypted filesystem store and an existing
-database tombstone for retrying report deletion.
+The live demo has not enabled external persistence. Its current Render setup
+uses a local SQLite database and the container filesystem. Both are temporary:
+accounts and encrypted files can disappear on restart or redeploy. Keep using
+synthetic data until external persistence is configured and restart-tested.
 
-This plan keeps filesystem storage as the default for local development and
-migrates durable hosting in complete, independently verifiable slices. Enabling
-S3-compatible storage is an explicit runtime choice; missing or incomplete
-credentials must fail closed.
+The backend now has an opt-in S3-compatible store for encrypted case reports,
+upload drafts, EEG archives, retained EEG sources and prepared waveform
+artifacts, video originals, playback copies, review outputs, and other retained
+video artifacts. The filesystem remains the local default. S3 mode fails
+closed if its provider credentials or stable encryption key are missing.
+Chunk-encrypted video ranges are fetched directly from object storage; other
+files are restored to private, owner-only temporary files before decryption.
 
-## Phase 1: encrypted case-source reports
+PostgreSQL continues to store metadata and analysis results, not EEG binaries.
+The database provider and object-storage provider are separate services. For
+example, [Cloudflare R2](https://developers.cloudflare.com/r2/pricing/) offers
+an S3-compatible API; free allowances and limits can change. A PostgreSQL
+provider does not necessarily provide object storage.
 
-This phase adds an optional S3-compatible object adapter and uses it for case
-source reports only. The default remains the existing filesystem path. The
-remote object key is derived only from the random artifact ID:
-`<configured-prefix>/case-source-reports/<artifact-id>.enc`. The object holds
-the existing AES-GCM ciphertext; PostgreSQL continues to hold the owner, case,
-crypto version, and opaque artifact ID. Buckets must be private. The browser
-never receives storage credentials or object URLs.
+## Configure persistence
 
-Report creation writes ciphertext before committing its pointer. Reads first
-resolve the report through the owner-scoped database query, then fetch and
-authenticate its ciphertext. When S3 is selected, a missing remote object is
-an error; the service never falls back to a local file because it might be an
-older copy of a replaced report. Filesystem fallback applies only while the
-filesystem backend is selected. Existing report cleanup pointers remain the
-durable delete tombstones: object-delete failure leaves a database pointer for
-the retention loop to retry. Orphan cleanup checks database references before
-removing aged objects. Quota accounting uses object metadata when S3 mode is
-selected.
+Create a PostgreSQL database and a private S3-compatible bucket first. Do not
+put provider credentials or encryption keys in Git, Vercel, or the browser.
+In Render → `mds01-demo-api` → **Environment**, set:
 
-For Neon, create a Free PostgreSQL project, a private Object Storage bucket on
-its production branch, and a branch credential with `storage:read` and
-`storage:write`. In Render's backend environment, configure:
-
-- `DATABASE_URL`: Neon PostgreSQL connection string.
+- `DATABASE_URL`: the PostgreSQL connection string. Render runs Alembic before
+  Uvicorn, so the new database receives the current schema automatically. The
+  demo and production startup guard rejects S3 mode with a SQLite URL so a
+  missing database setting cannot silently lose accounts and job metadata.
 - `MDS01_OBJECT_STORAGE_BACKEND=s3`.
 - `MDS01_OBJECT_STORAGE_BUCKET`: the private bucket name.
-- `MDS01_OBJECT_STORAGE_PREFIX=mds01` (optional; this is the default).
+- `MDS01_OBJECT_STORAGE_PREFIX=mds01` (optional; `mds01` is the default).
 - `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and
-  `AWS_REGION`: the values from Neon Console **Connect → Storage**.
-- `MDS01_STORAGE_KEY`: one stable Base64-encoded 32-byte encryption key,
-  backed up separately from Neon and Render.
+  `AWS_REGION`: the provider's S3 endpoint and credentials.
+- `MDS01_STORAGE_KEY`: one stable Base64-encoded 32-byte key. Generate it once
+  with `openssl rand -base64 32`; keep a separate backup of the exact value.
 
-Do not add these secret values to `render.yaml`, Git, Vercel, or the browser.
-The object-storage backend defaults to `filesystem`; switching to `s3`
-without all credentials and the stable key makes startup fail closed.
-This phase does not include an automatic migration command. Before enabling
-S3 on an existing deployment, migrate and verify every local source report
-while its original files and `MDS01_STORAGE_KEY` are still available. Until
-then, keep the filesystem backend selected. Filesystem reports require both
-their local files and original key; changing or losing the key, or redeploying
-after ephemeral files disappear, makes them unrecoverable. Do not switch back
-to filesystem mode after S3 writes without first synchronizing the remote
-reports; stale local copies must never become authoritative again.
+Configure the database and all object-storage values before deploying with
+S3 mode enabled. Changing `DATABASE_URL` creates a new metadata store; there
+is no automatic copy from Render's ephemeral SQLite database. Switching from
+filesystem to S3 also has no automatic file-copy step. The hosted demo is
+synthetic-only, so the simplest migration is to accept a clean database and
+empty bucket, then register again and upload new synthetic data. If existing
+files must be kept, do not switch the backend until an explicit migration and
+verification plan has been run while the old files and key still exist.
 
-This phase makes **case-source reports only** durable. EEG archives,
-recording sources, prepared waveform artifacts, and video/detection objects
-remain on the local filesystem until their own phases are complete.
+Never rotate or lose `MDS01_STORAGE_KEY` without an explicit key migration.
+The key is required to decrypt stored files. Back it up separately from both
+providers, and rehearse a restore before calling the service durable.
 
-## Phase 2: EEG archive, source, and waveform storage
+## What the storage changes guarantee
 
-Replace EEG path persistence with stable opaque object references. Migrate
-staged upload drafts, original ZIP archives, retained source recordings,
-encrypted prepared waveform manifests and tiles, and generated review
-artifacts together. Temporary plaintext remains local, private, and
-short-lived. The S3 adapter must support atomic-enough streamed/multipart
-uploads, verified restore to private temporary files, remote metadata, cleanup,
-and exact authenticated byte-range reads for chunk-encrypted media.
+- New retained files are encrypted before they are sent to object storage.
+  Object keys use generated session/job identifiers and application-owned
+  names; the browser never receives bucket credentials or object URLs.
+- On reads, S3 is authoritative. Missing remote objects are errors; the
+  backend does not fall back to an older local ciphertext copy. A local cache
+  is refreshed from the remote object before whole-file decryption.
+- Existing encrypted files are bound to their canonical path below
+  `STORAGE_DIR`, and object keys are derived from that relative layout. Keep
+  `STORAGE_DIR` and the stored filenames stable across deployments; do not
+  rename or remap objects without a deliberate re-encryption migration.
+- Chunk-encrypted video playback requests only the authenticated byte ranges
+  needed for a seek. Legacy monolithic encrypted video may still use its
+  private ten-minute plaintext playback cache.
+- Case/session/job and staged-upload deletion commits a database-backed
+  cleanup request with the row deletion. A periodic worker retries the remote
+  deletion if the provider is unavailable. Startup and periodic sweeps also
+  queue old object prefixes that have no matching session, job, or draft row.
+- Temporary plaintext remains on the backend's private local work directory
+  and follows the existing cleanup paths. PostgreSQL contains metadata and
+  selected small encrypted results, never source EEG/video binaries.
 
-Current media ciphertext authentication data includes a storage-relative local
-path. Do not merely map the old absolute path to an S3 key. Define a stable
-logical object identity and a versioned envelope; provide an explicit,
-retryable decrypt-and-re-encrypt migration for ciphertext that is still
-available. Database and object-store operations need recoverable staged writes,
-orphan cleanup, and a deletion outbox so a database failure cannot lose files
-that are still referenced. Preserve acquisition timing, gaps, annotations,
-owner checks, retention policy, and source-download behavior.
+## Verification before using it
 
-## Phase 3: video and detection storage
+After configuring both providers, deploy and run a synthetic-only test:
 
-Move combined VEEG originals, privacy outputs, playback copies, detection
-visualizations, and any non-database prediction artifacts to the same
-owner-private object layer. Preserve authenticated range streaming without
-downloading entire chunk-encrypted videos for each seek. Keep temporary
-decrypted media local and delete it after each processing or playback step.
-Keep the documented private ten-minute plaintext cache only for the existing
-legacy monolithic format, and ensure its recovery/cleanup remains retryable.
+1. Register two test accounts with the invite code.
+2. Upload a small synthetic EEG archive, wait for preparation, and read the
+   overview and several distant waveform ranges.
+3. Restart or redeploy Render. Confirm the account, case, source download,
+   overview, and waveform ranges still work.
+4. Confirm the second account receives `404` for the first account's case and
+   source data.
+5. Delete the test case, verify the API no longer serves it, and confirm its
+   bucket objects and cleanup-outbox rows are eventually gone.
+6. Repeat one video range read only if video review is enabled in a separate
+   approved environment. The public demo currently disables video upload and
+   analysis.
 
-## Phase 4: deploy and verify
-
-Provision PostgreSQL and a private S3-compatible bucket, set a stable
-`MDS01_STORAGE_KEY` and provider credentials in Render's secret environment,
-run migrations, and verify provider readiness before accepting uploads. Test
-with synthetic data: upload, processing, waveform overview and random seeks,
-source download, deletion, second-account denial, provider failure recovery,
-and Render restart/redeploy recovery. Check that bucket objects contain only
-ciphertext and opaque keys.
-
-Neon Free can provide the PostgreSQL and S3-compatible object-storage services;
-Cloudflare R2 is an alternative object backend. Free tiers have storage,
-compute, traffic, restore, and service-availability limits. Add an independent
-backup/restore procedure and monitoring before describing the hosted system as
-durable. Keep real patient data disabled until the model, privacy, provider
-terms, key recovery, backups, and dataset contract have been reviewed.
+These checks establish persistence and owner isolation, not model validity.
+The public Render service runs `MODEL_RUNTIME=stub`; its scores are synthetic
+development output. The reviewed research EEG model accepts only its exact
+18-channel, 256 Hz contract. No current model can validly analyze every VEEG
+format or dataset. See [hosted readiness](hosted-readiness.md) and the
+[dataset intake checklist](dataset-intake.md) before planning real-data use.

@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO, Iterator
+from sqlmodel import Session
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -33,6 +34,7 @@ from backend.app.core.config import (
 from backend.app.eeg.io import read_legacy_eeg_events
 from backend.app.privacy.crypto import CryptoError, read_base64_key
 from backend.app.research.chb_mit import sidecar_annotations, summary_annotations
+from backend.app.services.object_storage import ObjectStorageError, get_object_storage
 
 
 class StorageError(ValueError):
@@ -77,6 +79,195 @@ class SessionStorage:
 
         self.root = root
         self.storage_key = storage_key
+
+    def _object_storage(self):
+        """Return the configured encrypted-object provider or a safe storage error."""
+
+        try:
+            return get_object_storage()
+        except ObjectStorageError as exc:
+            raise StorageError("Private object storage is unavailable.") from exc
+
+    def _object_key(self, path: Path) -> str:
+        """Map one canonical encrypted session path to an opaque object key."""
+
+        store = self._object_storage()
+        if store is None:
+            raise StorageError("Private object storage is not configured.")
+        root = Path(os.path.abspath(self.root))
+        candidate = Path(os.path.abspath(path))
+        try:
+            relative = candidate.relative_to(root)
+        except ValueError as exc:
+            raise StorageError("Stored artifact path is outside private storage.") from exc
+        parts = relative.parts
+        if any(part in {"", ".", ".."} or Path(part).name != part for part in parts):
+            raise StorageError("Stored artifact path is invalid.")
+        if len(parts) == 3 and parts[0] == "_drafts":
+            draft_id = self._safe_token(parts[1], "UPL-")
+            if parts[2] != "upload.zip.enc":
+                raise StorageError("Staged upload path is invalid.")
+            return store.key("session-files", "drafts", draft_id, parts[2])
+        if len(parts) < 3 or parts[1] not in {"original", "retained"}:
+            raise StorageError("Stored artifact path is invalid.")
+        session_id = self._safe_session_id(parts[0])
+        return store.key("session-files", session_id, *parts[1:])
+
+    def artifact_exists(self, path: Path) -> bool:
+        """Check whether a retained ciphertext exists in the active backend."""
+
+        return self.artifacts_exist([path]).get(str(path), False)
+
+    def artifacts_exist(self, paths: list[Path]) -> dict[str, bool]:
+        """Check many canonical artifacts with one object listing per session."""
+
+        store = self._object_storage()
+        if store is None:
+            result: dict[str, bool] = {}
+            for path in paths:
+                try:
+                    metadata = path.lstat()
+                except FileNotFoundError:
+                    result[str(path)] = False
+                    continue
+                if not stat.S_ISREG(metadata.st_mode):
+                    raise StorageError("Stored artifact path is invalid.")
+                result[str(path)] = True
+            return result
+
+        key_to_path: dict[str, Path] = {}
+        prefix_to_keys: dict[str, set[str]] = {}
+        try:
+            for path in paths:
+                key = self._object_key(path)
+                key_to_path[key] = path
+                relative = Path(os.path.abspath(path)).relative_to(
+                    Path(os.path.abspath(self.root))
+                )
+                if len(relative.parts) == 3 and relative.parts[0] == "_drafts":
+                    prefix = store.key("session-files", "drafts", relative.parts[1])
+                else:
+                    prefix = store.key("session-files", self._safe_session_id(relative.parts[0]))
+                prefix_to_keys.setdefault(prefix, set()).add(key)
+            available: set[str] = set()
+            for prefix in prefix_to_keys:
+                available.update(item.key for item in store.list_objects(prefix))
+        except (ObjectStorageError, ValueError) as exc:
+            raise StorageError("Private object metadata is unavailable.") from exc
+        return {str(path): key in available for key, path in key_to_path.items()}
+
+    def artifact_size(self, path: Path) -> int:
+        """Return the active backend's encrypted size for one retained artifact."""
+
+        store = self._object_storage()
+        if store is not None:
+            try:
+                size = store.head_size(self._object_key(path))
+            except ObjectStorageError as exc:
+                raise StorageError("Private object metadata is unavailable.") from exc
+            if size is None:
+                raise StorageError("Stored artifact was not found.")
+            return size
+        try:
+            metadata = path.lstat()
+        except OSError as exc:
+            raise StorageError("Stored artifact was not found.") from exc
+        if not stat.S_ISREG(metadata.st_mode):
+            raise StorageError("Stored artifact path is invalid.")
+        return metadata.st_size
+
+    def list_retained_artifacts(self, session_id: str, filename_prefix: str) -> list[Path]:
+        """List canonical encrypted retained files matching an internal prefix."""
+
+        safe_id = self._safe_session_id(session_id)
+        if not filename_prefix or Path(filename_prefix).name != filename_prefix:
+            raise StorageError("Retained artifact prefix is invalid.")
+        store = self._object_storage()
+        if store is not None:
+            try:
+                items = store.list_objects(store.key("session-files", safe_id, "retained"))
+            except ObjectStorageError as exc:
+                raise StorageError("Private object listing is unavailable.") from exc
+            return [
+                self.root / safe_id / "retained" / item.key.rsplit("/", 1)[-1]
+                for item in items
+                if item.key.rsplit("/", 1)[-1].startswith(filename_prefix)
+                and item.key.rsplit("/", 1)[-1].endswith(".enc")
+            ]
+
+        root = self.root / safe_id / "retained"
+        if root.is_symlink() or (root.exists() and not root.is_dir()):
+            raise StorageError("Retained artifact directory is invalid.")
+        if not root.exists():
+            return []
+        paths = []
+        for path in root.iterdir():
+            if not path.name.startswith(filename_prefix) or not path.name.endswith(".enc"):
+                continue
+            try:
+                metadata = path.lstat()
+            except FileNotFoundError:
+                continue
+            if not stat.S_ISREG(metadata.st_mode):
+                raise StorageError("Retained artifact path is invalid.")
+            paths.append(path)
+        return paths
+
+    def _persist_encrypted_file(self, path: Path) -> None:
+        """Mirror ciphertext to private object storage before exposing its pointer."""
+
+        store = self._object_storage()
+        if store is None:
+            return
+        try:
+            store.put_file(self._object_key(path), path, replace=False)
+        except ObjectStorageError as exc:
+            self._remove_plaintext_file(path)
+            raise StorageError("Encrypted artifact could not be persisted.") from exc
+
+    def _ensure_local_ciphertext(self, path: Path) -> Path:
+        """Restore a cached ciphertext from the authoritative object store."""
+
+        store = self._object_storage()
+        if store is None:
+            return path
+        try:
+            key = self._object_key(path)
+            remote_size = store.head_size(key)
+        except ObjectStorageError as exc:
+            raise StorageError("Stored artifact metadata is unavailable.") from exc
+        if remote_size is None:
+            raise StorageError("Stored artifact was not found.")
+        try:
+            metadata = path.lstat()
+        except FileNotFoundError:
+            metadata = None
+        except OSError as exc:
+            raise StorageError("Stored artifact is unavailable.") from exc
+        if metadata is not None:
+            if not stat.S_ISREG(metadata.st_mode):
+                raise StorageError("Stored artifact path is invalid.")
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if path.parent.is_symlink() or not path.parent.is_dir():
+                raise StorageError("Stored artifact directory is invalid.")
+            os.chmod(path.parent, 0o700)
+        except OSError as exc:
+            raise StorageError("Stored artifact directory is unavailable.") from exc
+        temporary = path.with_name(f".{path.name}.{secrets.token_hex(12)}.restore")
+        try:
+            restored_size = store.get_file(key, temporary, max_bytes=max(remote_size, 1))
+            if restored_size != remote_size:
+                raise StorageError("Stored artifact transfer was incomplete.")
+            os.replace(temporary, path)
+            os.chmod(path, 0o600)
+            return path
+        except ObjectStorageError as exc:
+            self._remove_plaintext_file(temporary)
+            raise StorageError("Stored artifact could not be restored.") from exc
+        except OSError as exc:
+            self._remove_plaintext_file(temporary)
+            raise StorageError("Stored artifact could not be restored.") from exc
 
     def session_dir(self, session_id: str) -> Path:
         """Create and return the private root for one session.
@@ -155,6 +346,15 @@ class SessionStorage:
         """Return a staged ciphertext size without following symlinks."""
 
         safe_id = self._safe_token(draft_id, "UPL-")
+        store = self._object_storage()
+        if store is not None:
+            try:
+                size = store.head_size(
+                    store.key("session-files", "drafts", safe_id, "upload.zip.enc")
+                )
+            except ObjectStorageError as exc:
+                raise StorageError("Staged upload metadata is unavailable.") from exc
+            return size or 0
         path = self._drafts_root(create=False) / safe_id / "upload.zip.enc"
         try:
             metadata = path.lstat()
@@ -194,12 +394,44 @@ class SessionStorage:
     def session_bytes(self, session_id: str) -> int:
         """Return the bytes one session retains on disk, without creating it."""
 
-        return self._tree_bytes(self.root / self._safe_session_id(session_id))
+        safe_id = self._safe_session_id(session_id)
+        store = self._object_storage()
+        if store is None:
+            return self._tree_bytes(self.root / safe_id)
+        try:
+            remote = sum(
+                item.size for item in store.list_objects(store.key("session-files", safe_id))
+            )
+        except ObjectStorageError as exc:
+            raise StorageError("Private object-storage quota is unavailable.") from exc
+        return remote + self._local_session_transient_bytes(safe_id)
 
     def total_bytes(self) -> int:
         """Return the bytes retained below the private storage root."""
 
-        return self._tree_bytes(self.root)
+        store = self._object_storage()
+        if store is None:
+            return self._tree_bytes(self.root)
+        try:
+            return store.total_size() + self.local_transient_bytes()
+        except ObjectStorageError as exc:
+            raise StorageError("Private object-storage quota is unavailable.") from exc
+
+    def local_transient_bytes(self) -> int:
+        """Count private temporary files without double-counting ciphertext caches."""
+
+        if self.root.is_symlink() or not self.root.is_dir():
+            return 0
+        total = 0
+        for child in self.root.iterdir():
+            if child.is_symlink() or not child.is_dir() or not child.name.startswith(("SES-", "VID-")):
+                continue
+            total += self._local_session_transient_bytes(child.name)
+        return total
+
+    def _local_session_transient_bytes(self, session_id: str) -> int:
+        session_root = self.root / self._safe_session_id(session_id)
+        return sum(self._tree_bytes(session_root / area) for area in self._TRANSIENT_AREAS)
 
     def directory(self, session_id: str, name: str) -> Path:
         """Create and return one approved artifact directory.
@@ -265,7 +497,9 @@ class SessionStorage:
         if Path(filename).name != filename or not filename:
             raise StorageError("Stored upload name is invalid.")
         destination = self.directory(session_id, "original") / filename
-        return await self._encrypt_upload(upload, destination, max_bytes=max_bytes)
+        encrypted = await self._encrypt_upload(upload, destination, max_bytes=max_bytes)
+        self._persist_encrypted_file(encrypted)
+        return encrypted
 
     async def save_chunked_upload(
         self,
@@ -283,9 +517,11 @@ class SessionStorage:
         if Path(filename).name != filename or not filename:
             raise StorageError("Stored upload name is invalid.")
         destination = self.directory(session_id, "original") / filename
-        return await self._encrypt_chunked_upload(
+        encrypted = await self._encrypt_chunked_upload(
             upload, destination, max_bytes=max_bytes, chunk_bytes=chunk_bytes
         )
+        self._persist_encrypted_file(encrypted)
+        return encrypted
 
     async def _encrypt_chunked_upload(
         self,
@@ -379,6 +615,7 @@ class SessionStorage:
                 output.write(header_nonce)
                 output.write(header_tag)
             os.chmod(destination, 0o600)
+            self._persist_encrypted_file(destination)
             source_path.unlink()
             return destination
         except Exception as exc:
@@ -407,26 +644,38 @@ class SessionStorage:
 
     def _chunked_info(self, encrypted_path: Path) -> tuple[int, int, int, bytes]:
         try:
-            with self._open_private_input(encrypted_path) as source:
-                header = source.read(_CHUNKED_HEADER_BYTES)
-                if len(header) != _CHUNKED_HEADER_BYTES or not header.startswith(_CHUNKED_ENCRYPTED_MAGIC):
-                    raise StorageError("Stored media is not chunk-encrypted.")
-                cursor = len(_CHUNKED_ENCRYPTED_MAGIC)
-                chunk_bytes, total_bytes = struct.unpack_from(">IQ", header, cursor)
-                cursor += 12
-                header_nonce = header[cursor : cursor + _NONCE_BYTES]
-                cursor += _NONCE_BYTES
-                header_tag = header[cursor : cursor + _TAG_BYTES]
-                if not 64 * 1024 <= chunk_bytes <= 4 * 1024 * 1024 or total_bytes <= 0:
-                    raise StorageError("Encrypted media header is invalid.")
-                chunk_count = math.ceil(total_bytes / chunk_bytes)
-                expected_size = (
-                    _CHUNKED_HEADER_BYTES
-                    + total_bytes
-                    + chunk_count * _CHUNKED_RECORD_OVERHEAD
-                )
-                if source.seek(0, os.SEEK_END) != expected_size:
+            store = self._object_storage()
+            remote_size: int | None = None
+            if store is not None:
+                key = self._object_key(encrypted_path)
+                remote_size = store.head_size(key)
+                if remote_size is None or remote_size < _CHUNKED_HEADER_BYTES:
                     raise StorageError("Encrypted media is incomplete.")
+                header = store.get_range(key, 0, _CHUNKED_HEADER_BYTES - 1)
+            else:
+                with self._open_private_input(encrypted_path) as source:
+                    header = source.read(_CHUNKED_HEADER_BYTES)
+                    if len(header) != _CHUNKED_HEADER_BYTES:
+                        raise StorageError("Stored media is not chunk-encrypted.")
+                    remote_size = source.seek(0, os.SEEK_END)
+            if not header.startswith(_CHUNKED_ENCRYPTED_MAGIC):
+                raise StorageError("Stored media is not chunk-encrypted.")
+            cursor = len(_CHUNKED_ENCRYPTED_MAGIC)
+            chunk_bytes, total_bytes = struct.unpack_from(">IQ", header, cursor)
+            cursor += 12
+            header_nonce = header[cursor : cursor + _NONCE_BYTES]
+            cursor += _NONCE_BYTES
+            header_tag = header[cursor : cursor + _TAG_BYTES]
+            if not 64 * 1024 <= chunk_bytes <= 4 * 1024 * 1024 or total_bytes <= 0:
+                raise StorageError("Encrypted media header is invalid.")
+            chunk_count = math.ceil(total_bytes / chunk_bytes)
+            expected_size = (
+                _CHUNKED_HEADER_BYTES
+                + total_bytes
+                + chunk_count * _CHUNKED_RECORD_OVERHEAD
+            )
+            if remote_size != expected_size:
+                raise StorageError("Encrypted media is incomplete.")
             path_aad = self._associated_data(encrypted_path)
             header_aad = self._chunked_header_aad(
                 path_aad, chunk_bytes, total_bytes, chunk_count
@@ -435,10 +684,25 @@ class SessionStorage:
             return chunk_bytes, total_bytes, chunk_count, path_aad
         except StorageError:
             raise
+        except ObjectStorageError as exc:
+            raise StorageError("Encrypted media range is unavailable.") from exc
         except Exception as exc:
             raise StorageError("Encrypted media header authentication failed.") from exc
 
     def is_chunked_envelope(self, encrypted_path: Path) -> bool:
+        store = self._object_storage()
+        if store is not None:
+            try:
+                key = self._object_key(encrypted_path)
+                size = store.head_size(key)
+                if size is None or size < len(_CHUNKED_ENCRYPTED_MAGIC):
+                    raise StorageError("Encrypted media is unavailable.")
+                return (
+                    store.get_range(key, 0, len(_CHUNKED_ENCRYPTED_MAGIC) - 1)
+                    == _CHUNKED_ENCRYPTED_MAGIC
+                )
+            except ObjectStorageError as exc:
+                raise StorageError("Encrypted media is unavailable.") from exc
         try:
             with self._open_private_input(encrypted_path) as source:
                 return source.read(len(_CHUNKED_ENCRYPTED_MAGIC)) == _CHUNKED_ENCRYPTED_MAGIC
@@ -459,17 +723,30 @@ class SessionStorage:
         first_chunk = start // chunk_bytes
         last_chunk = end // chunk_bytes
         aes = AESGCM(self._key())
+        store = self._object_storage()
         try:
-            with self._open_private_input(encrypted_path) as source:
+            source = self._open_private_input(encrypted_path) if store is None else None
+            try:
                 for index in range(first_chunk, min(last_chunk + 1, chunk_count)):
                     plain_start = index * chunk_bytes
                     plain_length = min(chunk_bytes, total_bytes - plain_start)
                     record_offset = (
                         _CHUNKED_HEADER_BYTES + index * (chunk_bytes + _CHUNKED_RECORD_OVERHEAD)
                     )
-                    source.seek(record_offset)
-                    nonce = source.read(_NONCE_BYTES)
-                    ciphertext = source.read(plain_length + _TAG_BYTES)
+                    if store is not None:
+                        record_length = plain_length + _CHUNKED_RECORD_OVERHEAD
+                        record = store.get_range(
+                            self._object_key(encrypted_path),
+                            record_offset,
+                            record_offset + record_length - 1,
+                        )
+                        nonce = record[:_NONCE_BYTES]
+                        ciphertext = record[_NONCE_BYTES:]
+                    else:
+                        assert source is not None
+                        source.seek(record_offset)
+                        nonce = source.read(_NONCE_BYTES)
+                        ciphertext = source.read(plain_length + _TAG_BYTES)
                     if len(nonce) != _NONCE_BYTES or len(ciphertext) != plain_length + _TAG_BYTES:
                         raise StorageError("Encrypted media chunk is incomplete.")
                     plaintext = aes.decrypt(
@@ -480,6 +757,11 @@ class SessionStorage:
                     left = max(start, plain_start) - plain_start
                     right = min(end + 1, plain_start + plain_length) - plain_start
                     yield plaintext[left:right]
+            finally:
+                if source is not None:
+                    source.close()
+        except ObjectStorageError as exc:
+            raise StorageError("Encrypted media range is unavailable.") from exc
         except StorageError:
             raise
         except Exception as exc:
@@ -516,7 +798,11 @@ class SessionStorage:
     async def save_draft_upload(self, draft_id: str, upload: UploadFile) -> Path:
         """Encrypt a ZIP into short-lived private draft storage."""
 
-        return await self._encrypt_upload(upload, self.draft_path(draft_id), max_bytes=MAX_UPLOAD_BYTES)
+        encrypted = await self._encrypt_upload(
+            upload, self.draft_path(draft_id), max_bytes=MAX_UPLOAD_BYTES
+        )
+        self._persist_encrypted_file(encrypted)
+        return encrypted
 
     async def _encrypt_upload(self, upload: UploadFile, destination: Path, *, max_bytes: int) -> Path:
         """Stream one upload through AES-GCM into an owner-only file."""
@@ -546,12 +832,14 @@ class SessionStorage:
         """Rebind an encrypted draft to its committed session storage path."""
 
         source = self.draft_path(draft_id)
-        if not source.exists():
+        if not self.artifact_exists(source):
             raise StorageError("Upload draft was not found.")
+        source = self._ensure_local_ciphertext(source)
         destination = self.directory(session_id, "original") / "upload.zip.enc"
         try:
             with self._open_private_input(source) as input_stream, self._open_private_output(destination) as output_stream:
                 self._reencrypt_stream(input_stream, output_stream, source, destination)
+            self._persist_encrypted_file(destination)
         except FileExistsError as exc:
             raise StorageError("Session upload already exists.") from exc
         except Exception as exc:
@@ -561,10 +849,38 @@ class SessionStorage:
             raise StorageError("Staged archive cannot be promoted.") from exc
         return destination
 
-    def delete_draft(self, draft_id: str) -> None:
+    def queue_draft_deletion(self, draft_id: str, *, db: Session) -> None:
+        """Record staged-object cleanup inside the draft-row transaction."""
+
+        safe_id = self._safe_token(draft_id, "UPL-")
+        store = self._object_storage()
+        if store is None:
+            return
+        try:
+            from backend.app.services.private_storage_deletion_service import (
+                enqueue_private_prefix_deletion,
+            )
+
+            enqueue_private_prefix_deletion(
+                db, store, store.key("session-files", "drafts", safe_id)
+            )
+        except ObjectStorageError as exc:
+            raise StorageError("Staged upload cleanup could not be queued.") from exc
+
+    def delete_draft(self, draft_id: str, *, db: Session | None = None) -> None:
         """Delete one staged archive and its private directory."""
 
         safe_id = self._safe_token(draft_id, "UPL-")
+        store = self._object_storage()
+        if store is not None:
+            try:
+                prefix = store.key("session-files", "drafts", safe_id)
+                if db is None:
+                    store.delete_prefix(prefix)
+                else:
+                    self.queue_draft_deletion(safe_id, db=db)
+            except ObjectStorageError as exc:
+                raise StorageError("Staged upload cleanup failed.") from exc
         drafts_root = self._drafts_root(create=False)
         if drafts_root.exists():
             self._remove_tree(drafts_root / safe_id)
@@ -572,18 +888,33 @@ class SessionStorage:
     def cleanup_orphaned_drafts(self, active_draft_ids: set[str], older_than: datetime) -> None:
         """Remove old draft directories that have no database row."""
 
+        store = self._object_storage()
+        if store is not None:
+            try:
+                for item in store.list_objects(store.key("session-files", "drafts")):
+                    parts = item.key.split("/")
+                    if (
+                        len(parts) != 5
+                        or parts[2] != "drafts"
+                        or not parts[3].startswith("UPL-")
+                        or parts[3] in active_draft_ids
+                        or item.last_modified > older_than
+                    ):
+                        continue
+                    store.delete_prefix(store.key("session-files", "drafts", parts[3]))
+            except ObjectStorageError as exc:
+                raise StorageError("Staged upload cleanup is unavailable.") from exc
         drafts_root = self._drafts_root(create=False)
-        if not drafts_root.exists():
-            return
-        for candidate in drafts_root.iterdir():
-            if candidate.name in active_draft_ids or not candidate.name.startswith("UPL-"):
-                continue
-            metadata = candidate.lstat()
-            if metadata.st_mode & 0o170000 != 0o040000:
-                raise StorageError("Staged upload storage is invalid.")
-            modified_at = datetime.fromtimestamp(metadata.st_mtime, timezone.utc)
-            if modified_at <= older_than:
-                self._remove_tree(candidate)
+        if drafts_root.exists():
+            for candidate in drafts_root.iterdir():
+                if candidate.name in active_draft_ids or not candidate.name.startswith("UPL-"):
+                    continue
+                metadata = candidate.lstat()
+                if metadata.st_mode & 0o170000 != 0o040000:
+                    raise StorageError("Staged upload storage is invalid.")
+                modified_at = datetime.fromtimestamp(metadata.st_mtime, timezone.utc)
+                if modified_at <= older_than:
+                    self._remove_tree(candidate)
 
     def _key(self) -> bytes:
         """Return the injected test key or the required runtime storage key."""
@@ -616,8 +947,9 @@ class SessionStorage:
 
         safe_id = self._safe_session_id(session_id)
         root = Path(os.path.abspath(self.root))
-        if root.is_symlink() or not root.is_dir():
+        if root.is_symlink() or (root.exists() and not root.is_dir()):
             raise StorageError("Private storage root is invalid.")
+        self.session_dir(safe_id)
         session_root = root / safe_id
         candidate = Path(os.path.abspath(encrypted_path))
         try:
@@ -627,10 +959,18 @@ class SessionStorage:
         if session_root.is_symlink() or not session_root.is_dir():
             raise StorageError("Private session storage is invalid.")
         current = session_root
+        remote = self._object_storage() is not None
         for part in relative.parts[:-1]:
             current /= part
-            if current.is_symlink() or not current.is_dir():
+            if current.is_symlink() or (current.exists() and not current.is_dir()):
                 raise StorageError("Stored artifact path is invalid.")
+            if remote:
+                current.mkdir(parents=True, exist_ok=True, mode=0o700)
+                os.chmod(current, 0o700)
+            elif not current.is_dir():
+                raise StorageError("Stored artifact path is invalid.")
+        if remote:
+            return self._ensure_local_ciphertext(candidate)
         try:
             metadata = candidate.lstat()
         except FileNotFoundError as exc:
@@ -835,6 +1175,7 @@ class SessionStorage:
             with self._open_private_input(Path(source_path)) as source, self._open_private_output(destination) as output:
                 self._encrypt_stream(source, output, destination)
             os.chmod(destination, 0o600)
+            self._persist_encrypted_file(destination)
             return destination
         except Exception as exc:
             destination.unlink(missing_ok=True)
@@ -1131,6 +1472,20 @@ class SessionStorage:
         root = self.root / self._safe_session_id(session_id)
         if root.is_symlink():
             return True
+        store = self._object_storage()
+        if store is not None:
+            safe_id = self._safe_session_id(session_id)
+            try:
+                objects = store.list_objects(store.key("session-files", safe_id))
+            except ObjectStorageError as exc:
+                raise StorageError("Private object listing is unavailable.") from exc
+            if not keep_retained and objects:
+                return True
+            if keep_retained and not keep_original and any(
+                len(item.key.split("/")) > 3 and item.key.split("/")[3] == "original"
+                for item in objects
+            ):
+                return True
         if not root.is_dir():
             return False
         if not keep_retained:
@@ -1138,9 +1493,15 @@ class SessionStorage:
         areas = self._TRANSIENT_AREAS if keep_original else ("original", *self._TRANSIENT_AREAS)
         return any(os.path.lexists(root / name) for name in areas)
 
-    def cleanup_session(self, session_id: str, **kwargs) -> bool:
+    def cleanup_session(
+        self, session_id: str, *, db: Session | None = None, **kwargs
+    ) -> bool:
         root = self.root / self._safe_session_id(session_id)
-        if not root.exists():
+        keep_retained = bool(kwargs.get("keep_retained", False))
+        keep_original = bool(kwargs.get("keep_original", False))
+        if not root.exists() and not self.has_cleanup_work(
+            session_id, keep_retained=keep_retained, keep_original=keep_original
+        ):
             return True
         self.session_dir(session_id)
         descriptor = os.open(root / ".read.lock", os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o600)
@@ -1149,7 +1510,7 @@ class SessionStorage:
                 fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 return False
-            self._cleanup_session(session_id, **kwargs)
+            self._cleanup_session(session_id, db=db, **kwargs)
             return True
         finally:
             os.close(descriptor)
@@ -1158,6 +1519,7 @@ class SessionStorage:
         self,
         session_id: str,
         *,
+        db: Session | None = None,
         keep_retained: bool = False,
         preserve_work_files: set[str] | None = None,
         keep_original: bool = False,
@@ -1173,6 +1535,29 @@ class SessionStorage:
         """
 
         session_dir = self.root / self._safe_session_id(session_id)
+        store = self._object_storage()
+        if store is not None:
+            safe_id = self._safe_session_id(session_id)
+            try:
+                session_prefix = store.key("session-files", safe_id)
+                if not keep_retained:
+                    prefixes = [session_prefix]
+                elif not keep_original:
+                    prefixes = [store.key("session-files", safe_id, "original")]
+                else:
+                    prefixes = []
+                if db is None:
+                    for prefix in prefixes:
+                        store.delete_prefix(prefix)
+                else:
+                    from backend.app.services.private_storage_deletion_service import (
+                        enqueue_private_prefix_deletion,
+                    )
+
+                    for prefix in prefixes:
+                        enqueue_private_prefix_deletion(db, store, prefix)
+            except ObjectStorageError as exc:
+                raise StorageError("Private object cleanup failed.") from exc
         if not keep_retained:
             self._remove_tree(session_dir)
             return
@@ -1215,7 +1600,7 @@ class SessionStorage:
         if path.exists():
             raise StorageError("Private storage cleanup could not be verified.")
 
-    def delete_retained_artifact(self, path: Path) -> None:
+    def delete_retained_artifact(self, path: Path, *, db: Session | None = None) -> None:
         """Delete one encrypted retained artifact after a recording failure.
 
         Parameters
@@ -1234,9 +1619,23 @@ class SessionStorage:
         candidate = path.resolve()
         if retained_root not in candidate.parents or candidate.parent.name != "retained":
             raise StorageError("Retained artifact path is invalid.")
+        store = self._object_storage()
+        if store is not None:
+            try:
+                key = self._object_key(candidate)
+                if db is None:
+                    store.delete(key)
+                else:
+                    from backend.app.services.private_storage_deletion_service import (
+                        enqueue_private_object_deletion,
+                    )
+
+                    enqueue_private_object_deletion(db, store, key)
+            except ObjectStorageError as exc:
+                raise StorageError("Retained artifact cleanup failed.") from exc
         candidate.unlink(missing_ok=True)
 
-    def delete_session(self, session_id: str) -> None:
+    def delete_session(self, session_id: str, *, db: Session | None = None) -> None:
         """Delete all private files belonging to one user-requested session.
 
         Parameters
@@ -1245,8 +1644,10 @@ class SessionStorage:
             Opaque session identifier whose protected storage should be removed.
         """
 
-        root = self.root / self._safe_session_id(session_id)
-        if not root.exists():
+        safe_id = self._safe_session_id(session_id)
+        root = self.root / safe_id
+        store = self._object_storage()
+        if store is None and not root.exists():
             return
         self.session_dir(session_id)
         descriptor = os.open(
@@ -1258,12 +1659,30 @@ class SessionStorage:
             if not stat.S_ISREG(os.fstat(descriptor).st_mode):
                 raise StorageError("Private deletion lock is invalid.")
             fcntl.flock(descriptor, fcntl.LOCK_EX)
+            if store is not None:
+                prefix = store.key("session-files", safe_id)
+                if db is None:
+                    try:
+                        store.delete_prefix(prefix)
+                    except ObjectStorageError as exc:
+                        raise StorageError("Private object cleanup failed.") from exc
+                else:
+                    from backend.app.services.private_storage_deletion_service import (
+                        enqueue_private_prefix_deletion,
+                    )
+
+                    try:
+                        enqueue_private_prefix_deletion(db, store, prefix)
+                    except ObjectStorageError as exc:
+                        raise StorageError("Private object cleanup could not be queued.") from exc
             self._remove_tree(root)
         finally:
             os.close(descriptor)
 
-    def cleanup_expired_drafts(self, draft_ids: list[str]) -> None:
+    def cleanup_expired_drafts(
+        self, draft_ids: list[str], *, db: Session | None = None
+    ) -> None:
         """Remove expired staged upload directories."""
 
         for draft_id in draft_ids:
-            self.delete_draft(draft_id)
+            self.delete_draft(draft_id, db=db)

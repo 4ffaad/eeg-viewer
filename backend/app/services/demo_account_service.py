@@ -113,10 +113,15 @@ def _delete_account(
     ).all():
         delete_case_source_report(db, case_id=case_id, owner_user_id=owner_user_id)
     for draft in db.exec(select(UploadDraft).where(UploadDraft.owner_user_id == owner_user_id)).all():
-        eeg_storage.delete_draft(draft.draft_id)
+        eeg_storage.delete_draft(draft.draft_id, db=db)
         db.delete(draft)
     db.exec(delete(AuthSession).where(AuthSession.user_id == owner_user_id))  # type: ignore[call-overload]
     db.commit()
+    from backend.app.services.private_storage_deletion_service import (
+        drain_private_prefix_deletions,
+    )
+
+    drain_private_prefix_deletions(db)
     db.refresh(user)
     if _owns_media(db, owner_user_id):
         # Never orphan files: a row case deletion could not reach stays with a

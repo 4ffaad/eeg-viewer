@@ -408,7 +408,12 @@ class ProcessingFailureTests(unittest.TestCase):
             self.assertIsNone(record.retained_artifact_path)
             self.assertEqual(db.exec(select(Prediction)).all(), [])
             self.assertEqual(db.exec(select(Explanation)).all(), [])
-        storage.delete_retained_artifact.assert_called_once_with(Path("/private/retained.enc"))
+        storage.delete_retained_artifact.assert_called_once()
+        self.assertEqual(
+            storage.delete_retained_artifact.call_args.args[0],
+            Path("/private/retained.enc"),
+        )
+        self.assertIsNotNone(storage.delete_retained_artifact.call_args.kwargs["db"])
 
     def test_record_cleanup_failure_keeps_terminal_failure_retryable(self) -> None:
         """A cleanup error cannot leave a failed recording publicly inferred."""

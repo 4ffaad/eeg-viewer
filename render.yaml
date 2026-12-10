@@ -13,3 +13,11 @@ services:
       # The HTTPS Vercel URL, for example https://eeg-viewer-demo.vercel.app
       - key: CORS_ORIGINS
         sync: false
+      # Optional for the existing ephemeral demo; required as a PostgreSQL URL
+      # before enabling MDS01_OBJECT_STORAGE_BACKEND=s3.
+      - key: DATABASE_URL
+        sync: false
+      # Required only when you want to permit invited demo registrations.
+      # Leave unset to keep registration closed.
+      - key: DEMO_REGISTRATION_INVITE_CODE
+        sync: false

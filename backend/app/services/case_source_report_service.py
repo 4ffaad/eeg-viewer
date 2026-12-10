@@ -242,6 +242,8 @@ def owner_source_report_bytes(db: Session, owner_user_id: int | None) -> int:
                     ) from exc
                 if size is not None:
                     total += size
+                # S3 is authoritative in this mode. Ignore stale local copies.
+                continue
             try:
                 metadata = _artifact_path(root, artifact_id).lstat()
             except (FileNotFoundError, CaseSourceReportStorageError):
