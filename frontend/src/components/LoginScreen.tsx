@@ -14,6 +14,7 @@ export function LoginScreen() {
   const [registering, setRegistering] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,7 +23,12 @@ export function LoginScreen() {
     setSubmitting(true);
     setError(null);
     try {
-      if (registering) await registerAccount(email, password);
+      if (registering)
+        await registerAccount(
+          email,
+          password,
+          process.env.NEXT_PUBLIC_DEMO_MODE === "true" ? inviteCode : undefined,
+        );
       else await loginAccount(email, password);
       router.replace("/dashboard");
     } catch (submissionError) {
@@ -40,6 +46,7 @@ export function LoginScreen() {
     setRegistering((current) => !current);
     setError(null);
     setPassword("");
+    setInviteCode("");
   }
 
   return (
@@ -126,6 +133,32 @@ export function LoginScreen() {
                     required
                   />
                 </div>
+                {registering &&
+                  process.env.NEXT_PUBLIC_DEMO_MODE === "true" && (
+                    <div>
+                      <label
+                        className="text-sm font-semibold text-ink"
+                        htmlFor="login-invite-code"
+                      >
+                        Workspace invitation code
+                      </label>
+                      <input
+                        className="mt-2 h-12 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-ink outline-none transition focus:border-teal focus:ring-4 focus:ring-teal/15"
+                        id="login-invite-code"
+                        name="invite-code"
+                        type="password"
+                        autoComplete="off"
+                        minLength={32}
+                        value={inviteCode}
+                        onChange={(event) => setInviteCode(event.target.value)}
+                        required
+                      />
+                      <p className="mt-2 text-xs leading-5 text-ink-muted">
+                        Ask the workspace owner for an invitation code of at
+                        least 32 characters. It is not saved in your account.
+                      </p>
+                    </div>
+                  )}
                 {error && (
                   <div
                     className="flex items-start gap-2.5 rounded-xl border border-red/30 bg-red-soft px-3.5 py-3 text-sm leading-5 text-red"

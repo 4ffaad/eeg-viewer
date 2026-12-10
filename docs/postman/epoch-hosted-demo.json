@@ -1,0 +1,278 @@
+{
+  "info": {
+    "_postman_id": "e7905e98-e655-4eed-8185-181641baaf8d",
+    "name": "Epoch hosted synthetic demo",
+    "description": "Exercise the public Vercel API proxy with synthetic EEG only. The Render origin is used only for its public /health check. Create a private Postman Environment for email, password, inviteCode, and test IDs. Postman stores the local-auth session cookie in its cookie jar.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://eeg-viewer-demo.vercel.app"
+    },
+    {
+      "key": "backendHealthUrl",
+      "value": "https://mds01-demo-api.onrender.com/health"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "inviteCode",
+      "value": ""
+    },
+    {
+      "key": "sessionId",
+      "value": ""
+    },
+    {
+      "key": "caseId",
+      "value": ""
+    },
+    {
+      "key": "recordId",
+      "value": ""
+    },
+    {
+      "key": "waveStartSeconds",
+      "value": "0"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Render backend liveness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{backendHealthUrl}}",
+            "description": "Direct Render health check. It does not verify the database, model, or upload workflow."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('backend is live', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register with owner invitation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"invite_code\": \"{{inviteCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Run once for a new disposable account. The invite code is required on the hosted demo. Keep the code and password in a private Postman environment."
+          }
+        },
+        {
+          "name": "Log in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Current session",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/session"
+          }
+        },
+        {
+          "name": "Log out",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Synthetic EEG workflow",
+      "item": [
+        {
+          "name": "List my cases",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/cases"
+          }
+        },
+        {
+          "name": "Upload synthetic EDF ZIP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/octet-stream"
+              },
+              {
+                "key": "X-Privacy-Method",
+                "value": "metadata-scrub"
+              },
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": ""
+              }
+            },
+            "url": "{{baseUrl}}/api/sessions/upload",
+            "description": "Select a ZIP containing synthetic EDF data in Postman's binary file picker. This endpoint returns HTTP 202 and queues background processing."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 202) {",
+                  "  const payload = pm.response.json();",
+                  "  pm.environment.set('sessionId', payload.session_id);",
+                  "  if (payload.case_id) pm.environment.set('caseId', payload.case_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Session status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/sessions/{{sessionId}}/status"
+          }
+        },
+        {
+          "name": "Session recordings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/sessions/{{sessionId}}/recordings"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const recordings = pm.response.json();",
+                  "if (recordings.length > 0 && recordings[0].record_id) {",
+                  "  pm.environment.set('recordId', recordings[0].record_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prepared waveform overview",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recordings/{{recordId}}/signal/overview"
+          }
+        },
+        {
+          "name": "Read 12 seconds of waveform",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recordings/{{recordId}}/signal?start_seconds={{waveStartSeconds}}&duration_seconds=12&max_points=10000"
+          }
+        },
+        {
+          "name": "Delete my case",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/cases/{{caseId}}",
+            "description": "This permanently removes the case and linked source data. Send this request only after checking that caseId is a disposable synthetic test case."
+          }
+        }
+      ]
+    }
+  ]
+}

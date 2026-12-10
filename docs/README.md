@@ -13,6 +13,8 @@ Read the [project handover](backend-handover.md) to start the demo, understand w
 | Change EEG processing or inspect the waveform | [Backend guide](backend.md) · [EEG/VEEG walkthrough](inference-walkthrough.md) |
 | Change a screen or browser workflow | [Frontend guide](frontend.md) |
 | Run or debug standalone VSViG | [Video runbook](video-detection.md) |
+| Check hosted demo readiness or real EEG prerequisites | [Hosted readiness](hosted-readiness.md) |
+| Scope a new EEG/VEEG dataset | [Dataset intake checklist](dataset-intake.md) |
 | Locate a backend module | [Backend file map](backend-file-map.md) |
 
 Implementation and tests are the source of truth. H5 and VSViG outputs are research results, not diagnoses.

@@ -176,6 +176,72 @@ class LocalAuthenticationTests(unittest.TestCase):
             self.assertEqual(client.post("/api/auth/logout", headers=self._headers()).status_code, 204)
             self.assertEqual(client.get("/api/sessions").status_code, 401)
 
+    def test_demo_registration_requires_an_owner_invite_but_login_does_not(self) -> None:
+        invite = "owner-approved-demo-invite-0123456789"
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "APP_ENV": "demo",
+                    "AUTH_MODE": "local-accounts",
+                    "CORS_ORIGINS": "https://demo.example.test",
+                    "DEMO_REGISTRATION_INVITE_CODE": invite,
+                },
+            ),
+            patch("backend.app.core.security.CORS_ORIGINS", ("https://demo.example.test",)),
+        ):
+            client = self._client()
+            registration_url = "/api/auth/register"
+            credentials = {"email": "alice@example.test", "password": "correct horse battery"}
+            headers = {"Origin": "https://demo.example.test"}
+
+            self.assertEqual(
+                client.post(registration_url, json=credentials, headers=headers).status_code,
+                403,
+            )
+            self.assertEqual(
+                client.post(
+                    registration_url,
+                    json={**credentials, "invite_code": "incorrect"},
+                    headers=headers,
+                ).status_code,
+                403,
+            )
+            with patch.dict(os.environ, {"DEMO_REGISTRATION_INVITE_CODE": ""}):
+                self.assertEqual(
+                    client.post(
+                        registration_url,
+                        json={**credentials, "invite_code": invite},
+                        headers=headers,
+                    ).status_code,
+                    403,
+                )
+            registered = client.post(
+                registration_url,
+                json={**credentials, "invite_code": invite},
+                headers=headers,
+            )
+            self.assertEqual(registered.status_code, 201, registered.text)
+            self.assertEqual(
+                client.post("/api/auth/login", json=credentials, headers=headers).status_code,
+                200,
+            )
+            client.close()
+
+    def test_demo_registration_invite_must_be_at_least_32_characters(self) -> None:
+        from backend.app.core.config import validate_public_demo_profile
+
+        with patch.dict(
+            os.environ,
+            {
+                "APP_ENV": "demo",
+                "MODEL_RUNTIME": "stub",
+                "DEMO_REGISTRATION_INVITE_CODE": "too-short",
+            },
+        ):
+            with self.assertRaisesRegex(RuntimeError, "at least 32 characters"):
+                validate_public_demo_profile()
+
     def test_registration_and_login_errors_do_not_disclose_accounts(self) -> None:
         with self._client() as client:
             self._register(client, "alice@example.test")

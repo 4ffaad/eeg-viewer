@@ -1,9 +1,8 @@
-"""Serialized quota checks for the open public demo.
+"""Serialized quota checks for the public synthetic-data demo.
 
-The public demo (``APP_ENV=demo``) has open registration, so it caps the
-number of accounts and the encrypted EEG bytes each account and the whole
-service may retain. Every cap is a check-then-write sequence, so the check and
-the write must run under one lock:
+The public demo (``APP_ENV=demo``) caps the number of accounts and the encrypted
+EEG bytes each account and the whole service may retain. Every cap is a
+check-then-write sequence, so the check and the write must run under one lock:
 
 * PostgreSQL: a transaction-scoped advisory lock (``pg_advisory_xact_lock``),
   released by the caller's commit or rollback, which also serializes separate

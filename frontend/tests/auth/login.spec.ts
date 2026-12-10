@@ -5,6 +5,7 @@ test("registration, refresh, readable errors, login and logout use the backend s
 }) => {
   let signedIn = false;
   let registerRequestUrl = "";
+  let registrationInviteCode = "";
   await page.route("**/api/auth/session", async (route) => {
     await route.fulfill({
       status: 200,
@@ -24,6 +25,9 @@ test("registration, refresh, readable errors, login and logout use the backend s
   });
   await page.route("**/api/auth/register", async (route) => {
     registerRequestUrl = route.request().url();
+    registrationInviteCode = JSON.parse(
+      route.request().postData() ?? "{}",
+    ).invite_code;
     signedIn = true;
     await route.fulfill({
       status: 201,
@@ -72,11 +76,15 @@ test("registration, refresh, readable errors, login and logout use the backend s
   await page.getByRole("button", { name: "Create an account" }).click();
   await page.getByLabel("Email address").fill("teammate@example.test");
   await page.getByLabel("Password").fill("correct horse battery");
+  await page
+    .getByLabel("Workspace invitation code")
+    .fill("synthetic-test-invite-code-0123456789");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   expect(registerRequestUrl).toMatch(
     /^http:\/\/localhost:8000\/api\/auth\/register/,
   );
+  expect(registrationInviteCode).toBe("synthetic-test-invite-code-0123456789");
   await expect(page.getByTitle("teammate@example.test").first()).toBeVisible();
 
   await page.reload();
@@ -95,4 +103,52 @@ test("registration, refresh, readable errors, login and logout use the backend s
   await page.getByLabel("Password").fill("correct horse battery");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
+});
+
+test("shows the free-backend wake-up message during a slow session check", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/session", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        authenticated: false,
+        mode: "local-accounts",
+        user: null,
+      }),
+    });
+  });
+
+  await page.goto("/login");
+  await expect(
+    page.getByText(/free demo backend may be waking up/i),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Sign in to Epoch" }),
+  ).toBeVisible();
+});
+
+test("shows the free-backend wake-up message on a direct workspace visit", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/session", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        authenticated: false,
+        mode: "local-accounts",
+        user: null,
+      }),
+    });
+  });
+
+  await page.goto("/dashboard");
+  await expect(
+    page.getByText(/free demo backend may be waking up/i),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/login/);
 });

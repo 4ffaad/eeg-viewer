@@ -17,6 +17,7 @@ export default defineConfig({
       NEXT_TSCONFIG_PATH: "tsconfig.e2e.json",
       NEXT_PUBLIC_USE_API_STUB: "true",
       NEXT_PUBLIC_AUTH_MODE: "backend",
+      NEXT_PUBLIC_DEMO_MODE: "true",
     },
     url: "http://localhost:3003",
     reuseExistingServer: false,

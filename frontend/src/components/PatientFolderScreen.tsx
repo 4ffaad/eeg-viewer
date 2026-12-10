@@ -335,6 +335,12 @@ export function PatientFolderScreen({
       );
       return;
     }
+    if (process.env.NODE_ENV !== "development") {
+      setReportMessage(
+        "The hosted demo keeps the report encrypted but does not extract its text.",
+      );
+      return;
+    }
     setReportReading(true);
     setReportMessage("Reading the report on this device…");
     const controller = new AbortController();

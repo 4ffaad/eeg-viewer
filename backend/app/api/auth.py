@@ -15,6 +15,7 @@ from backend.app.core.security import (
 )
 from backend.app.database.db import get_session
 from backend.app.services.auth_service import (
+    InvalidDemoInvite,
     InvalidCredentials,
     MAX_PASSWORD_LENGTH,
     RegistrationClosed,
@@ -23,6 +24,7 @@ from backend.app.services.auth_service import (
     public_user,
     register_user,
     revoke_session,
+    validate_demo_registration_invite,
 )
 from backend.app.services.auth_rate_limiter import AuthRateLimiter
 
@@ -36,6 +38,7 @@ class Credentials(BaseModel):
 
     email: str = Field(min_length=3, max_length=320)
     password: str = Field(max_length=MAX_PASSWORD_LENGTH)
+    invite_code: str | None = Field(default=None, max_length=256)
 
 
 def _require_local_accounts() -> None:
@@ -91,6 +94,10 @@ def register(
     _require_local_accounts()
     require_request_origin(request)
     _check_auth_attempt(request, "register", credentials.email)
+    try:
+        validate_demo_registration_invite(credentials.invite_code)
+    except InvalidDemoInvite as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     try:
         user = register_user(db, credentials.email, credentials.password)
     except RegistrationClosed as exc:

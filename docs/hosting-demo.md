@@ -12,9 +12,10 @@ Vercel forwards `/api/*` to the backend, so the browser sees one origin and the
 
 ## What `APP_ENV=demo` enforces
 
-The backend refuses to start unless all of these hold:
+The backend validates these conditions before serving requests:
 
-- `AUTH_MODE=local-accounts` with open sign-up
+- `AUTH_MODE=local-accounts`; sign-up requires `DEMO_REGISTRATION_INVITE_CODE`
+  and the API rejects new accounts when that variable is missing
 - `MODEL_RUNTIME=stub`, so scores are labelled development scores and are not
   probabilities
 - the local H5 research profile, video detection and clinical video review are
@@ -24,8 +25,8 @@ The backend refuses to start unless all of these hold:
 Video uploads return `503`. Storage is ephemeral: a restart or redeploy clears
 every account and upload. Never use the demo for real patient data.
 
-The demo also bounds what an open sign-up can cost. Every value below can be
-changed with the environment variable named:
+The demo also bounds account and storage use. Every value below can be changed
+with the environment variable named:
 
 | Limit | Default | Variable |
 |---|---|---|
@@ -58,28 +59,47 @@ message, and the uploaded archive is kept.
    `https://mds01-demo-api.onrender.com`. `/health` should return `ok`.
 
 The container generates a fresh `MDS01_STORAGE_KEY` each boot, which is fine
-because storage does not persist.
+because storage does not persist. Configure the registration invite in the
+Render service environment to allow new demo accounts:
+
+1. Generate a random value of at least 32 characters locally, for example
+   `openssl rand -hex 32`. Keep it private and do not paste it into GitHub.
+2. In Render → `mds01-demo-api` → **Environment**, set
+   `DEMO_REGISTRATION_INVITE_CODE` to that value and save. Render restarts the
+   service.
+3. Share the same code directly with each person you want to invite. They enter
+   it only when creating an account; existing account sign-in is unchanged.
+
+This is one reusable shared code, not a per-person or one-time invitation. It
+does not verify that an account email belongs to the person who created it.
+Rotate the code to stop future sign-ups with an old code. For real identity
+checks, use a verified identity provider and an allowlist rather than this demo
+gate. If the environment variable is unset, registration remains closed.
 
 ## 3. Connect them
 
 In Vercel add `DEMO_API_ORIGIN=https://<service>.onrender.com` (Production) and
-redeploy. Open the Vercel URL, choose **Try the demo**, create an account and
-upload a small EDF ZIP.
+redeploy. Open the Vercel URL, choose **Try the demo**, enter the owner-provided
+invite code when creating an account, then upload only synthetic EDF data.
 
-### Lock the backend to the site (recommended)
+### Lock the backend to the site (required for public deployment)
 
 The Render URL can be called directly, which bypasses the site and lets a
-caller choose the address the backend rate-limits by. To close that:
+caller choose the address the backend rate-limits by. Configure the shared
+secret so the backend accepts API requests only through the Vercel proxy:
 
 1. Generate one secret of at least 32 characters, for example with
    `openssl rand -hex 32`.
-2. Add it as `EDGE_SHARED_SECRET` in **both** Vercel (Production) and the
-   Render service, then redeploy both.
+2. Add it as `EDGE_SHARED_SECRET` in Vercel (**Production**) and redeploy the
+   latest frontend deployment.
+3. Add the exact same value as `EDGE_SHARED_SECRET` in the Render service;
+   Render restarts the backend after saving.
 
 `frontend/src/proxy.ts` then adds the secret and Vercel's client address to
-every `/api` request. The backend answers `403` to any other request except
-`/health`, and rate-limits by the address Vercel reported. If the secret is set
-on only one side, the site stops working with `403`; set it on both or neither.
+every `/api` request. The backend answers `403` to direct API requests and
+continues to expose `/health` for liveness checks. If the secret values do not
+match, the site API returns `403`; compare the two environment variables and
+redeploy after changing either one.
 
 ## Free-tier limits
 
@@ -90,3 +110,6 @@ on only one side, the site stops working with `403`; set it on both or neither.
 - The demo caps uploads at 100 MB (`MAX_UPLOAD_BYTES`). Uploads pass through
   Vercel's proxy, which may impose its own request limits.
 - Vercel Hobby is for non-commercial use.
+
+See [hosted readiness](hosted-readiness.md) for the current browser/API
+measurements, health check, and requirements for real EEG analysis.
