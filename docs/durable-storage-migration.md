@@ -16,10 +16,44 @@ Chunk-encrypted video ranges are fetched directly from object storage; other
 files are restored to private, owner-only temporary files before decryption.
 
 PostgreSQL continues to store metadata and analysis results, not EEG binaries.
-The database provider and object-storage provider are separate services. For
-example, [Cloudflare R2](https://developers.cloudflare.com/r2/pricing/) offers
-an S3-compatible API; free allowances and limits can change. A PostgreSQL
-provider does not necessarily provide object storage.
+The database and object store are separate service layers, even when one
+provider offers both.
+
+## Free-tier provider example: Neon
+
+Checked on 10 December 2026, Neon's Free plan lists 1 GB of PostgreSQL
+storage, 100 compute-hours per project per month, and 5 GB of S3-compatible
+object storage. Neon Object Storage supports the operations this backend uses:
+`PutObject`, `GetObject` with range reads, `HeadObject`, `ListObjectsV2`,
+`DeleteObject`, and `DeleteObjects`. Its S3 endpoint is branch-scoped and
+requires path-style addressing; the backend's boto3 client is configured for
+that style. This makes Neon a candidate for a single-provider free setup, but
+it has not been live-tested with this app. Free limits can change; stay within
+the published quotas.
+
+To try it with synthetic data only:
+
+1. Create a Neon project in a region where Object Storage is available, then
+   create a **private** bucket on the project's main branch.
+2. From that same branch, copy its PostgreSQL connection string, S3 endpoint,
+   and region. Create a storage credential with read and write scope and copy
+   its access key ID and secret.
+3. Put those values in Render only: `DATABASE_URL`,
+   `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, and
+   `AWS_SECRET_ACCESS_KEY`. Also set the bucket name,
+   `MDS01_OBJECT_STORAGE_BACKEND=s3`, and one backed-up `MDS01_STORAGE_KEY`
+   as described below. Keep Neon credentials out of Vercel and Git.
+4. Deploy and run the synthetic restart/recovery test below. This verifies
+   the actual Neon connection and persistence path; compatibility claims and
+   unit tests alone do not.
+
+Neon currently documents Object Storage in AWS US East (Ohio), US East
+(N. Virginia), Europe (Frankfurt), and Asia Pacific (Singapore). Review its
+[current S3 compatibility](https://neon.com/docs/storage/s3-compatibility)
+and [free plan limits](https://neon.com/blog/neon-free-plan-1-gb-per-project)
+before creating the project. [Cloudflare R2](https://developers.cloudflare.com/r2/pricing/)
+is another S3-compatible option with a separate Postgres provider; free
+allowances and limits can change.
 
 ## Configure persistence
 
