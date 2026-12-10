@@ -26,6 +26,7 @@ from sqlmodel import Session
 
 from backend.app.database.repository import list_sessions, list_upload_drafts_for_owner
 from backend.app.services.case_source_report_service import owner_source_report_bytes
+from backend.app.services.object_storage import ObjectStorageError, get_object_storage
 from backend.app.services.storage_service import SessionStorage, StorageError
 
 
@@ -116,7 +117,13 @@ def service_retained_bytes(storage: SessionStorage) -> int:
     source-report and video stores, so the service ceiling counts all of them.
     """
 
-    return SessionStorage._tree_bytes(storage.root.parent)
+    local_bytes = SessionStorage._tree_bytes(storage.root.parent)
+    try:
+        object_storage = get_object_storage()
+        remote_bytes = object_storage.total_size() if object_storage is not None else 0
+    except ObjectStorageError as exc:
+        raise StorageError("Private object-storage quota is unavailable.") from exc
+    return local_bytes + remote_bytes
 
 
 @contextmanager

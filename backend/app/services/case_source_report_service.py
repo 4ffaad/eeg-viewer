@@ -15,11 +15,17 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from sqlalchemy import and_, or_
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, select
 
 from backend.app.core import config
 from backend.app.database.models.case_source_report import CaseSourceReport
 from backend.app.privacy.crypto import CryptoError, read_base64_key
+from backend.app.services.object_storage import (
+    ObjectStorageError,
+    S3ObjectStorage,
+    get_object_storage,
+)
 
 
 SOURCE_REPORT_CRYPTO_VERSION = 1
@@ -96,10 +102,25 @@ def _private_root(*, create: bool) -> Path:
     return root
 
 
+def _configured_object_storage() -> S3ObjectStorage | None:
+    """Resolve the explicitly configured storage provider with a safe error."""
+
+    try:
+        return get_object_storage()
+    except ObjectStorageError as exc:
+        raise CaseSourceReportStorageError("Private report storage is unavailable.") from exc
+
+
 def _artifact_path(root: Path, artifact_id: str) -> Path:
     if not _ARTIFACT_ID.fullmatch(artifact_id):
         raise CaseSourceReportStorageError("Private report storage is unavailable.")
     return root / f"{artifact_id}.enc"
+
+
+def _artifact_key(storage: S3ObjectStorage, artifact_id: str) -> str:
+    if not _ARTIFACT_ID.fullmatch(artifact_id):
+        raise CaseSourceReportStorageError("Private report storage is unavailable.")
+    return storage.key("case-source-reports", f"{artifact_id}.enc")
 
 
 def _encrypt_pdf(
@@ -128,10 +149,6 @@ def _write_artifact(
     version: int,
     replace: bool,
 ) -> Path:
-    root = _private_root(create=True)
-    destination = _artifact_path(root, artifact_id)
-    if destination.is_symlink() or (destination.exists() and not replace):
-        raise CaseSourceReportStorageError("Private report storage is unavailable.")
     encoded = _encrypt_pdf(
         pdf_bytes,
         owner_user_id=owner_user_id,
@@ -139,6 +156,23 @@ def _write_artifact(
         artifact_id=artifact_id,
         version=version,
     )
+    storage = _configured_object_storage()
+    if storage is not None:
+        key = _artifact_key(storage, artifact_id)
+        try:
+            if not replace and storage.head_size(key) is not None:
+                raise CaseSourceReportStorageError("Private report storage is unavailable.")
+            storage.put_bytes(key, encoded, replace=replace)
+        except ObjectStorageError as exc:
+            raise CaseSourceReportStorageError(
+                "Private report storage is unavailable."
+            ) from exc
+        return config.STORAGE_DIR / "case-source-reports" / f"{artifact_id}.enc"
+
+    root = _private_root(create=True)
+    destination = _artifact_path(root, artifact_id)
+    if destination.is_symlink() or (destination.exists() and not replace):
+        raise CaseSourceReportStorageError("Private report storage is unavailable.")
     temporary = root / f".{secrets.token_hex(16)}.tmp"
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
     if hasattr(os, "O_NOFOLLOW"):
@@ -161,6 +195,13 @@ def _write_artifact(
 
 
 def _remove_artifact(artifact_id: str) -> None:
+    storage = _configured_object_storage()
+    if storage is not None:
+        try:
+            storage.delete(_artifact_key(storage, artifact_id))
+        except ObjectStorageError as exc:
+            raise CaseSourceReportStorageError("Private report cleanup failed.") from exc
+
     root = _private_root(create=False)
     if not root.exists():
         return
@@ -180,19 +221,27 @@ def _remove_artifact(artifact_id: str) -> None:
 
 
 def owner_source_report_bytes(db: Session, owner_user_id: int | None) -> int:
-    """Return the encrypted source-report bytes one owner retains on disk."""
+    """Return encrypted source-report bytes retained locally and remotely."""
 
     if owner_user_id is None:
         return 0
+    storage = _configured_object_storage()
     root = _private_root(create=False)
-    if not root.exists():
-        return 0
     total = 0
     rows = db.exec(select(CaseSourceReport).where(CaseSourceReport.owner_user_id == owner_user_id)).all()
     for row in rows:
         for artifact_id in (row.artifact_id, row.cleanup_artifact_id):
             if not artifact_id:
                 continue
+            if storage is not None:
+                try:
+                    size = storage.head_size(_artifact_key(storage, artifact_id))
+                except ObjectStorageError as exc:
+                    raise CaseSourceReportStorageError(
+                        "Private report metadata is unavailable."
+                    ) from exc
+                if size is not None:
+                    total += size
             try:
                 metadata = _artifact_path(root, artifact_id).lstat()
             except (FileNotFoundError, CaseSourceReportStorageError):
@@ -206,6 +255,35 @@ def _read_artifact(artifact_id: str) -> bytes:
     root = _private_root(create=False)
     path = _artifact_path(root, artifact_id)
     maximum_stored_size = len(_MAGIC) + _NONCE_BYTES + MAX_CASE_SOURCE_REPORT_BYTES + _TAG_BYTES
+    storage = _configured_object_storage()
+    if storage is not None:
+        try:
+            key = _artifact_key(storage, artifact_id)
+            size = storage.head_size(key)
+            if size is None:
+                # Once S3 is selected it is authoritative. A local file may be
+                # an older pre-migration copy of this artifact ID; serving it
+                # here could silently resurrect stale report contents.
+                raise CaseSourceReportStorageError("Private source report is unavailable.")
+            if size > maximum_stored_size:
+                raise CaseSourceReportStorageError(
+                    "Private source report is unavailable."
+                )
+            encoded = storage.get_bytes(key, max_bytes=maximum_stored_size)
+            if len(encoded) != size:
+                raise CaseSourceReportStorageError(
+                    "Private source report is unavailable."
+                )
+            if len(encoded) < len(_MAGIC) + _NONCE_BYTES + _TAG_BYTES or not encoded.startswith(_MAGIC):
+                raise CaseSourceReportCryptoError("Source report is unavailable.")
+            return encoded
+        except ObjectStorageError as exc:
+            raise CaseSourceReportStorageError(
+                "Private source report is unavailable."
+            ) from exc
+
+    if not root.exists():
+        raise CaseSourceReportStorageError("Private source report is unavailable.")
     try:
         metadata = path.lstat()
         if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > maximum_stored_size:
@@ -323,19 +401,80 @@ def save_case_source_report(
     if row is not None and row.artifact_id is not None:
         if row.crypto_version != SOURCE_REPORT_CRYPTO_VERSION:
             raise CaseSourceReportCryptoError("Source report is unavailable.")
+        storage = _configured_object_storage()
+        if storage is None:
+            try:
+                _write_artifact(
+                    pdf_bytes,
+                    owner_user_id=owner_user_id,
+                    case_id=case_id,
+                    artifact_id=row.artifact_id,
+                    version=row.crypto_version,
+                    replace=True,
+                )
+            finally:
+                # Release the row lock before returning. The pointer is
+                # unchanged, so the replacement has no SQL mutation to commit.
+                db.rollback()
+            return
+
+        previous_artifact_id = row.artifact_id
+        artifact_id = secrets.token_hex(16)
         try:
             _write_artifact(
                 pdf_bytes,
                 owner_user_id=owner_user_id,
                 case_id=case_id,
-                artifact_id=row.artifact_id,
+                artifact_id=artifact_id,
                 version=row.crypto_version,
-                replace=True,
+                replace=False,
             )
-        finally:
-            # Release the row lock before returning. The pointer is unchanged,
-            # so the replacement has no SQL mutation to commit.
+        except Exception:
+            # A provider may have stored the object but lost its response. It
+            # remains unreferenced; the previous SQL pointer stays authoritative.
             db.rollback()
+            raise
+
+        row.artifact_id = artifact_id
+        row.cleanup_artifact_id = previous_artifact_id
+        db.add(row)
+        try:
+            _commit(db)
+        except CaseSourceReportStorageError as commit_error:
+            try:
+                persisted = _find_report(
+                    db,
+                    case_id=case_id,
+                    owner_user_id=owner_user_id,
+                )
+            except Exception:
+                # The commit outcome is unknown. Keep both encrypted objects;
+                # deleting the new one could break a committed pointer.
+                raise commit_error
+            if (
+                persisted is not None
+                and persisted.artifact_id == artifact_id
+                and persisted.crypto_version == SOURCE_REPORT_CRYPTO_VERSION
+            ):
+                # A recovery sweep may already have deleted the old artifact
+                # and cleared its tombstone after the update committed.
+                return
+            try:
+                _remove_artifact(artifact_id)
+            except CaseSourceReportStorageError:
+                pass
+            raise commit_error
+
+        # The new pointer is committed. Cleanup failure must not turn a
+        # successful replacement into an ambiguous client-visible failure;
+        # the durable cleanup pointer lets the retention sweep retry it.
+        try:
+            _settle_cleanup_pointer(db, row)
+        except (CaseSourceReportStorageError, SQLAlchemyError):
+            try:
+                db.rollback()
+            except SQLAlchemyError:
+                pass
         return
 
     artifact_id = secrets.token_hex(16)
@@ -388,7 +527,7 @@ def load_case_source_report(
     row = _find_report(db, case_id=case_id, owner_user_id=owner_user_id)
     if row is None:
         return None
-    if row.cleanup_artifact_id is not None:
+    if row.cleanup_artifact_id is not None and row.artifact_id is None:
         _settle_cleanup_pointer(db, row)
         row = _find_report(db, case_id=case_id, owner_user_id=owner_user_id)
         if row is None:
@@ -515,10 +654,6 @@ def cleanup_orphaned_case_source_reports(
                 # Keep the SQL pointer so a later sweep can safely retry deletion.
                 continue
 
-    root = _private_root(create=False)
-    if not root.exists():
-        return
-
     cutoff = time.time() - older_than_seconds
     artifact_batch: list[tuple[str, Any]] = []
     artifact_column = cast(Any, CaseSourceReport.artifact_id)
@@ -545,6 +680,55 @@ def cleanup_orphaned_case_source_reports(
             if artifact_id not in referenced_ids:
                 _remove_artifact(artifact_id)
         artifact_batch.clear()
+
+    storage = _configured_object_storage()
+    if storage is not None:
+        remote_batch: list[tuple[str, Any]] = []
+
+        def cleanup_remote_batch() -> None:
+            if not remote_batch:
+                return
+            artifact_ids = [artifact_id for artifact_id, _entry in remote_batch]
+            reference_rows = db.exec(
+                select(artifact_column, cleanup_column).where(
+                    or_(
+                        artifact_column.in_(artifact_ids),
+                        cleanup_column.in_(artifact_ids),
+                    )
+                )
+            ).all()
+            referenced_ids = {
+                artifact_id
+                for row in reference_rows
+                for artifact_id in row
+                if artifact_id is not None
+            }
+            for artifact_id, _entry in remote_batch:
+                if artifact_id not in referenced_ids:
+                    _remove_artifact(artifact_id)
+            remote_batch.clear()
+
+        try:
+            for entry in storage.list_objects(storage.key("case-source-reports")):
+                filename = entry.key.rsplit("/", 1)[-1]
+                artifact_match = re.fullmatch(r"([a-f0-9]{32})\.enc", filename)
+                if (
+                    artifact_match is None
+                    or entry.last_modified.timestamp() > cutoff
+                ):
+                    continue
+                remote_batch.append((artifact_match.group(1), entry))
+                if len(remote_batch) >= _CLEANUP_BATCH_SIZE:
+                    cleanup_remote_batch()
+            cleanup_remote_batch()
+        except ObjectStorageError as exc:
+            raise CaseSourceReportStorageError(
+                "Private report cleanup is unavailable."
+            ) from exc
+
+    root = _private_root(create=False)
+    if not root.exists():
+        return
 
     try:
         with os.scandir(root) as entries:
