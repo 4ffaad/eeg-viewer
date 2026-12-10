@@ -478,6 +478,27 @@ def _remove_record_outputs(db: Session, recording_db_id: int) -> None:
     db.exec(delete(Prediction).where(Prediction.recording_db_id == recording_db_id))
 
 
+def _mark_waveform_preparation_failed(db: Session, recording_db_id: int | None) -> None:
+    """Keep optional waveform-preparation failures separate from EEG analysis."""
+    if recording_db_id is None:
+        return
+    try:
+        db.rollback()
+        record = db.get(EEGRecording, recording_db_id)
+        if record is None or record.waveform_state == "ready":
+            return
+        record.waveform_state = "failed"
+        record.waveform_manifest_path = None
+        db.add(record)
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        LOGGER.warning(
+            "Waveform failure state could not be persisted (error_type=%s).",
+            type(exc).__name__,
+        )
+
+
 def process_session(session_id: str) -> None:
     """Run validation and all per-recording stages for one queued session.
 
@@ -652,14 +673,40 @@ def process_session(session_id: str) -> None:
                     db.add(failed_record)
                     db.commit()
 
-            from backend.app.services.waveform_service import prepare_waveform
-            for record in records:
-                if record.original_artifact_path and record.duration_seconds:
-                    session.current_stage = "preparing_waveform"
-                    db.add(session)
-                    db.commit()
-                    if not prepare_waveform(db, session, record, storage, source_path=Path(record.extracted_path) if record.extracted_path else None):
-                        any_errors = True
+            try:
+                from backend.app.services.waveform_service import prepare_waveform
+            except Exception as exc:
+                LOGGER.warning(
+                    "Optional waveform preparation is unavailable (error_type=%s).",
+                    type(exc).__name__,
+                )
+            else:
+                for record in records:
+                    # Keep the scalar identifier before optional DB work can
+                    # expire ORM attributes on a failed flush.
+                    record_db_id = record.id
+                    if record.original_artifact_path and record.duration_seconds:
+                        try:
+                            session.current_stage = "preparing_waveform"
+                            db.add(session)
+                            db.commit()
+                            prepared = prepare_waveform(
+                                db,
+                                session,
+                                record,
+                                storage,
+                                source_path=Path(record.extracted_path)
+                                if record.extracted_path
+                                else None,
+                            )
+                            if not prepared:
+                                _mark_waveform_preparation_failed(db, record_db_id)
+                        except Exception as exc:
+                            LOGGER.warning(
+                                "Optional waveform preparation failed (error_type=%s).",
+                                type(exc).__name__,
+                            )
+                            _mark_waveform_preparation_failed(db, record_db_id)
 
             final_status = (
                 AnalysisStatus.COMPLETED_WITH_ERRORS

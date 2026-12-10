@@ -278,6 +278,72 @@ class ProcessingFailureTests(unittest.TestCase):
             {1: RecordingStatus.FAILED, 2: RecordingStatus.INFERRED},
         )
 
+    def test_optional_waveform_failure_does_not_downgrade_analysis(self) -> None:
+        database = create_engine("sqlite://", connect_args={"check_same_thread": False})
+        self.addCleanup(database.dispose)
+        SQLModel.metadata.create_all(database)
+        with database.begin() as connection:
+            connection.exec_driver_sql(
+                """CREATE TRIGGER fail_waveform_preparation
+                BEFORE UPDATE OF waveform_state ON recordings
+                WHEN NEW.waveform_state = 'preparing'
+                BEGIN SELECT RAISE(ABORT, 'synthetic waveform write failure'); END"""
+            )
+        with Session(database) as db:
+            db.add(
+                EEGSession(
+                    session_id="SES-WAVEFORM-OPTIONAL",
+                    original_filename="",
+                    original_path="/private/archive.enc",
+                )
+            )
+            db.commit()
+
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "synthetic.edf"
+            source.write_bytes(b"synthetic EDF placeholder")
+            storage = MagicMock()
+            storage.materialize_archive.return_value = Path(directory) / "archive.zip"
+            storage.read_reference_annotations.return_value = {}
+            storage.extract_edfs.return_value = [source]
+            storage.read_embedded_eeg_events.return_value = {}
+            storage.cleanup_session.return_value = True
+
+            def complete_inference(db, _session, record, _storage, _inference):
+                record.status = RecordingStatus.INFERRED
+                record.original_artifact_path = "/private/retained.edf.enc"
+                record.duration_seconds = 120.0
+                db.add(record)
+                db.commit()
+
+            with (
+                patch("backend.app.services.processing_service.engine", database),
+                patch(
+                    "backend.app.services.processing_service.SessionStorage",
+                    return_value=storage,
+                ),
+                patch(
+                    "backend.app.services.processing_service.get_inference_service",
+                    return_value=object(),
+                ),
+                patch(
+                    "backend.app.services.processing_service._process_record",
+                    side_effect=complete_inference,
+                ),
+            ):
+                process_session("SES-WAVEFORM-OPTIONAL")
+
+        with Session(database) as db:
+            session = get_session_by_public_id(db, "SES-WAVEFORM-OPTIONAL")
+            self.assertIsNotNone(session)
+            assert session is not None
+            record = list_recordings_for_session(db, session.id)[0]
+        self.assertEqual(session.status, AnalysisStatus.COMPLETED)
+        self.assertIsNone(session.error_message)
+        self.assertEqual(record.status, RecordingStatus.INFERRED)
+        self.assertEqual(record.waveform_state, "failed")
+        self.assertIsNone(record.waveform_manifest_path)
+
     def test_failed_recording_removes_predictions_and_explanations(self) -> None:
         database = create_engine("sqlite://", connect_args={"check_same_thread": False})
         self.addCleanup(database.dispose)

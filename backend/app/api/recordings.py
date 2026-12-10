@@ -470,6 +470,7 @@ def prepare_waveform_view(
         raise HTTPException(404, "Recording session was not found.")
     if not ENABLE_SIGNAL_PREVIEW:
         raise HTTPException(404, "Waveform access is disabled.")
+    _audit_record_access(db, current_user, record, "waveform_prepare")
     try:
         schedule_waveform_preparation(db, record, session, background_tasks)
     except WaveformPreparationConflict as exc:
