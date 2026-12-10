@@ -1,27 +1,17 @@
 "use client";
 
-import { ThinkingOrb, type OrbSize, type OrbState } from "thinking-orbs";
+import { BackendLoader } from "./BackendLoader";
 
+/** Inline wait state for screens loading a record from the backend. */
 export function LoadingOrb({
   label,
-  state = "working",
-  size = 64,
   className = "",
 }: {
   label: string;
-  state?: OrbState;
-  size?: OrbSize;
+  /** Kept for existing callers; the loader has one look. */
+  state?: string;
+  size?: number;
   className?: string;
 }) {
-  return (
-    <div
-      className={`flex items-center gap-3 ${className}`}
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-    >
-      <ThinkingOrb state={state} size={size} theme="light" aria-hidden="true" />
-      <span className="text-sm font-medium text-ink">{label}</span>
-    </div>
-  );
+  return <BackendLoader label={label} layout="inline" className={className} />;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { BouncingDots } from "loading-dev";
 import { motion, MotionConfig } from "motion/react";
 import { useRouter } from "next/navigation";
 import { ApiError, loginAccount, registerAccount } from "@/lib/api";
@@ -175,7 +176,7 @@ export function LoginScreen() {
                   disabled={submitting}
                 >
                   {submitting ? (
-                    <Icon name="spinner" className="size-4 animate-spin" />
+                    <BouncingDots duration={470} size={16} />
                   ) : (
                     <Icon name="lock" className="size-4" />
                   )}
