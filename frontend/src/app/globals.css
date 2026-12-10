@@ -847,24 +847,43 @@ select {
   }
 }
 
-/* Landing: privacy guarantees on a slow orbit (PrivacyOrbit). */
-@keyframes privacy-orbit {
-  from {
-    transform: rotate(var(--angle)) translateY(var(--radius))
-      rotate(calc(var(--angle) * -1));
-  }
-  to {
-    transform: rotate(calc(var(--angle) + 360deg)) translateY(var(--radius))
-      rotate(calc(var(--angle) * -1 - 360deg));
-  }
+/* Landing: light and dark themes, switched by ThemeToggle on #landing-root.
+   App screenshots and the hero stay as they are in both. */
+.landing {
+  --l-bg: #ffffff;
+  --l-band: #f5f5f7;
+  --l-card: #ffffff;
+  --l-ink: #1d1d1f;
+  --l-muted: #6e6e73;
+  --l-line: #d2d2d7;
+  --l-hair: #e6e6e8;
+  --l-link: #0066cc;
+  --l-dot: rgb(0 0 0 / 0.12);
+  color-scheme: light;
 }
-.privacy-orbit {
-  transform: rotate(var(--angle)) translateY(var(--radius))
-    rotate(calc(var(--angle) * -1));
-  animation: privacy-orbit 32s linear infinite;
+.landing[data-theme="dark"] {
+  --l-bg: #000000;
+  --l-band: #111113;
+  --l-card: #1c1c1e;
+  --l-ink: #f5f5f7;
+  --l-muted: #a1a1a6;
+  --l-line: #3a3a3c;
+  --l-hair: #2c2c2e;
+  --l-link: #2997ff;
+  --l-dot: rgb(255 255 255 / 0.1);
+  color-scheme: dark;
+}
+.epoch-fade {
+  animation: epoch-fade 0.35s ease-out;
+}
+@keyframes epoch-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .privacy-orbit {
+  .epoch-fade {
     animation: none;
   }
 }

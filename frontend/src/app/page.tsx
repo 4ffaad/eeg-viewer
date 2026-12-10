@@ -3,15 +3,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { Caveat, IBM_Plex_Mono, Inter } from "next/font/google";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight02Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { EpochLogo } from "@/components/brand/EpochLogo";
 import { SlideTextButton } from "@/components/ui/slide-text-button";
 import { CaseFolder } from "@/components/landing/CaseFolder";
-import { FlagCompare } from "@/components/landing/FlagCompare";
+import { FaqSigned } from "@/components/landing/FaqSigned";
+import { LandingHeader } from "@/components/landing/LandingHeader";
+import { StatsStory } from "@/components/landing/StatsStory";
+import { THEME_BOOT } from "@/components/landing/theme";
 import { IntroCurtain } from "@/components/landing/IntroCurtain";
 import { FolderAccordion } from "@/components/landing/FolderAccordion";
 import { OldWay } from "@/components/landing/OldWay";
-import { PrivacyOrbit } from "@/components/landing/PrivacyOrbit";
 import { Reveal } from "@/components/landing/Reveal";
 import { SignalField } from "@/components/landing/SignalField";
 import { ToolColumns } from "@/components/landing/ToolColumns";
@@ -47,10 +49,23 @@ const CTA_LABEL = IS_DEMO ? "Try the demo" : "Open the workspace";
 /** Every primary button goes to sign-in, so the hover label says so. */
 const CTA_HOVER = IS_DEMO ? "Sign in to the demo" : "Sign in to Epoch";
 
-const NAV = [
-  ["Workspace", "#workspace"],
-  ["Privacy", "#privacy"],
-  ["FAQ", "#faq"],
+const PRIVACY = [
+  [
+    "Encrypted at rest",
+    "Recordings, clips and reports are AES-GCM encrypted outside the database.",
+  ],
+  [
+    "Owner-checked",
+    "Every media, result and download request is checked against its owner.",
+  ],
+  [
+    "No paths exposed",
+    "API responses carry no filenames, paths or patient references.",
+  ],
+  [
+    "Plaintext removed",
+    "Temporary copies are deleted after each read or processing step.",
+  ],
 ] as const;
 
 const FAQS = [
@@ -77,63 +92,31 @@ const FAQS = [
 ] as const;
 
 const heading =
-  "text-balance text-[clamp(2.2rem,4.6vw,3.5rem)] font-semibold leading-[1.07] tracking-[-0.025em] text-[#1d1d1f]";
+  "text-balance text-[clamp(2.2rem,4.6vw,3.5rem)] font-semibold leading-[1.07] tracking-[-0.025em] text-(--l-ink)";
 const lede =
-  "text-pretty text-[19px] leading-[1.42] tracking-[-0.02em] text-[#6e6e73]";
+  "text-pretty text-[19px] leading-[1.42] tracking-[-0.02em] text-(--l-muted)";
 
 /** Render the public landing page for the hosted demo and project. */
 export default function LandingPage() {
   return (
     <div
-      className={`${inter.variable} ${mono.variable} ${hand.variable} min-h-dvh bg-white font-[-apple-system,BlinkMacSystemFont,"SF_Pro_Text",var(--font-inter),"Helvetica_Neue",sans-serif] text-[#1d1d1f] antialiased selection:bg-[#0071e3]/20 [--font-mono:var(--font-plex-mono)]`}
+      id="landing-root"
+      suppressHydrationWarning
+      className={`landing ${inter.variable} ${mono.variable} ${hand.variable} min-h-dvh bg-(--l-bg) font-[-apple-system,BlinkMacSystemFont,"SF_Pro_Text",var(--font-inter),"Helvetica_Neue",sans-serif] text-(--l-ink) antialiased selection:bg-[#0071e3]/20 [--font-mono:var(--font-plex-mono)]`}
     >
+      <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       <IntroCurtain />
       <a className="skip-link" href="#landing-main">
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#0b0f14]/80 text-white backdrop-blur-xl backdrop-saturate-150">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-5">
-          <Link href="/" aria-label="Epoch home" className="text-[18px]">
-            <EpochLogo animate />
-          </Link>
-          <nav
-            aria-label="Sections"
-            className="hidden gap-7 text-[13px] text-white/75 md:flex"
-          >
-            {NAV.map(([label, href]) => (
-              <a
-                key={href}
-                href={href}
-                className="transition-colors hover:text-white"
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-          <div className="flex items-center gap-4 text-[13px]">
-            <Link
-              href="/login"
-              className="text-white/75 transition-colors hover:text-white"
-            >
-              Sign in
-            </Link>
-            <SlideTextButton
-              href="/login"
-              text={CTA_LABEL}
-              hoverText={CTA_HOVER}
-              variant="blue"
-              className="h-8 px-3.5 text-[13px]"
-            />
-          </div>
-        </div>
-      </header>
+      <LandingHeader ctaLabel={CTA_LABEL} ctaHover={CTA_HOVER} />
 
       <main id="landing-main">
         {/* Hero: dark, with the EEG field behind; the app screens stay light. */}
         <section className="relative overflow-hidden bg-[#0b0f14] text-white">
           <SignalField className="pointer-events-none absolute inset-0 size-full" />
-          <div className="epoch-rise relative mx-auto max-w-4xl px-5 pb-14 pt-20 text-center sm:pt-28">
+          <div className="epoch-rise relative mx-auto max-w-4xl px-5 pb-14 pt-32 text-center sm:pt-40">
             <p className="text-[21px] font-semibold tracking-[0.01em] text-white">
               Epoch
             </p>
@@ -186,29 +169,13 @@ export default function LandingPage() {
           <div className="epoch-rise relative mx-auto max-w-6xl px-5 pb-24 [--rise-delay:0.18s]">
             <div className="relative overflow-hidden rounded-[28px] bg-white/[0.03] bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] ring-1 ring-white/10 backdrop-blur-[2px] [background-size:44px_44px] px-4 pt-10 sm:px-10 sm:pt-16">
               <Image
-                src="/landing/intake.webp"
-                alt=""
-                width={1400}
-                height={503}
-                sizes="40vw"
-                className="absolute left-[-4%] top-[22%] hidden w-[42%] -rotate-6 rounded-[14px] shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_24px_48px_-24px_rgba(0,0,0,0.3)] lg:block"
-              />
-              <Image
-                src="/landing/viewer-trace.webp"
-                alt=""
-                width={1200}
-                height={568}
-                sizes="40vw"
-                className="absolute right-[-4%] top-[18%] hidden w-[40%] rotate-6 rounded-[14px] shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_24px_48px_-24px_rgba(0,0,0,0.3)] lg:block"
-              />
-              <Image
                 src="/landing/viewer.webp"
                 alt="The Epoch signal viewer showing twelve seconds of a bipolar EEG montage, with an overview of the whole recording above."
                 width={2000}
                 height={1250}
                 priority
-                sizes="(min-width: 1024px) 680px, 94vw"
-                className="relative mx-auto h-auto w-full rounded-t-[16px] border-[6px] border-b-0 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_30px_60px_-30px_rgba(0,0,0,0.3)] lg:w-[62%]"
+                sizes="(min-width: 1152px) 1000px, 94vw"
+                className="relative mx-auto h-auto w-full rounded-t-[16px] border-[6px] border-b-0 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_30px_60px_-30px_rgba(0,0,0,0.3)] "
               />
             </div>
             <p className="mt-4 text-center text-[13px] text-[#86868b]">
@@ -233,7 +200,7 @@ export default function LandingPage() {
         <section
           id="workspace"
           aria-labelledby="workspace-heading"
-          className="scroll-mt-14 bg-[#f5f5f7] py-24 sm:py-32"
+          className="scroll-mt-14 bg-(--l-band) py-24 sm:py-32"
         >
           <div className="mx-auto max-w-6xl px-5">
             <Reveal>
@@ -251,36 +218,38 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* One patient folder, one private case. */}
+        {/* One patient folder, one private case: two equal panels. */}
         <section
           aria-labelledby="folder-heading"
-          className="mx-auto grid max-w-6xl items-start gap-12 px-5 py-24 sm:py-32 lg:grid-cols-[1fr_1.1fr]"
+          className="mx-auto max-w-6xl px-5 py-24 sm:py-32"
         >
-          <Reveal>
+          <Reveal className="mx-auto max-w-2xl text-center">
             <h2 id="folder-heading" className={heading}>
               A patient folder goes in as one private case
             </h2>
-            <p className={`mt-5 max-w-md ${lede}`}>
+            <p className={`mx-auto mt-5 max-w-md ${lede}`}>
               Recordings, an optional report and every camera clip land together
               and are encrypted on arrival.
             </p>
-            <div className="mt-8">
+          </Reveal>
+          <div className="mt-14 grid gap-5 lg:grid-cols-2">
+            <Reveal className="flex min-h-[28rem] items-center rounded-[28px] bg-(--l-band) p-6 sm:p-10">
               <FolderAccordion />
-            </div>
-          </Reveal>
-          <Reveal
-            delay={0.1}
-            className="flex min-h-[26rem] items-center justify-center rounded-[28px] bg-[#f5f5f7]"
-          >
-            <CaseFolder />
-          </Reveal>
+            </Reveal>
+            <Reveal
+              delay={0.1}
+              className="flex min-h-[28rem] items-center justify-center rounded-[28px] bg-(--l-band)"
+            >
+              <CaseFolder />
+            </Reveal>
+          </div>
         </section>
 
-        {/* Privacy guarantees, then the score claim. */}
+        {/* Privacy guarantees. */}
         <section
           id="privacy"
           aria-labelledby="privacy-heading"
-          className="scroll-mt-14 bg-[#f5f5f7] py-24 sm:py-32"
+          className="scroll-mt-14 py-24 sm:py-32"
         >
           <div className="mx-auto max-w-6xl px-5">
             <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.15fr]">
@@ -293,74 +262,67 @@ export default function LandingPage() {
                   account that uploaded a case can open any part of it.
                 </p>
               </Reveal>
-              <Reveal delay={0.1} className="rounded-[28px] bg-white px-4 py-4">
-                <PrivacyOrbit />
+              <Reveal delay={0.1}>
+                <dl className="border-t border-(--l-line)">
+                  {PRIVACY.map(([term, detail]) => (
+                    <div
+                      key={term}
+                      className="grid gap-1 border-b border-(--l-line) py-5 sm:grid-cols-[11rem_1fr] sm:gap-6"
+                    >
+                      <dt className="text-[17px] font-semibold tracking-[-0.02em] text-(--l-ink)">
+                        {term}
+                      </dt>
+                      <dd className="text-[17px] leading-[1.47] tracking-[-0.02em] text-(--l-muted)">
+                        {detail}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </Reveal>
             </div>
-            <Reveal className="mt-20 grid items-center gap-10 lg:grid-cols-[1fr_1.2fr]">
-              <div>
-                <h3 className="text-balance text-[clamp(1.7rem,3vw,2.4rem)] font-semibold leading-tight tracking-[-0.022em]">
-                  A score is a reason to look, not an answer
-                </h3>
-                <p className={`mt-5 max-w-md ${lede}`}>
-                  Uncalibrated outputs are labelled as scores, never
-                  probabilities. A recording with no flags is not a clean bill
-                  of health, and the waveform is always one click away.
-                </p>
-              </div>
-              <FlagCompare />
-            </Reveal>
           </div>
+        </section>
+
+        {/* One metric story: a day of EEG down to the windows to read first. */}
+        <section
+          aria-label="A day of EEG, scored"
+          className="bg-(--l-band) py-24 sm:py-32"
+        >
+          <Reveal className="mx-auto max-w-6xl px-5">
+            <StatsStory />
+          </Reveal>
         </section>
 
         <section
           id="faq"
           aria-labelledby="faq-heading"
-          className="mx-auto grid max-w-6xl scroll-mt-14 gap-10 px-5 py-24 sm:py-32 lg:grid-cols-[1fr_1.6fr]"
+          className="scroll-mt-14 py-24 sm:py-32"
         >
-          <Reveal>
-            <h2 id="faq-heading" className={heading}>
-              Questions
-            </h2>
-            <p className={`mt-5 max-w-sm ${lede}`}>
-              Something else? Open an issue on{" "}
-              <a
-                href={SOURCE_URL}
-                rel="noreferrer"
-                target="_blank"
-                className="text-[#0066cc] hover:underline"
-              >
-                GitHub
-              </a>
-              .
-            </p>
-          </Reveal>
-          <Reveal>
-            <div className="border-t border-[#d2d2d7]">
-              {FAQS.map(([question, answer]) => (
-                <details
-                  key={question}
-                  className="group border-b border-[#d2d2d7]"
+          <div className="mx-auto max-w-6xl px-5">
+            <Reveal className="flex flex-wrap items-end justify-between gap-4">
+              <h2 id="faq-heading" className={heading}>
+                Questions
+              </h2>
+              <p className="text-[17px] text-(--l-muted)">
+                Something else? Open an issue on{" "}
+                <a
+                  href={SOURCE_URL}
+                  rel="noreferrer"
+                  target="_blank"
+                  className="text-(--l-link) hover:underline"
                 >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[17px] font-semibold tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071e3] [&::-webkit-details-marker]:hidden">
-                    {question}
-                    <HugeiconsIcon
-                      icon={PlusSignIcon}
-                      className="size-4 shrink-0 text-[#6e6e73] transition-transform group-open:rotate-45"
-                      strokeWidth={1.8}
-                      aria-hidden
-                    />
-                  </summary>
-                  <p className="max-w-xl pb-5 text-[17px] leading-[1.47] tracking-[-0.02em] text-[#6e6e73]">
-                    {answer}
-                  </p>
-                </details>
-              ))}
-            </div>
-          </Reveal>
+                  GitHub
+                </a>
+                .
+              </p>
+            </Reveal>
+            <Reveal className="mt-12">
+              <FaqSigned items={FAQS} />
+            </Reveal>
+          </div>
         </section>
 
-        <section className="bg-[#f5f5f7] px-5 py-24 text-center sm:py-28">
+        <section className="bg-(--l-band) px-5 py-24 text-center sm:py-28">
           <Reveal>
             <h2 className={heading}>
               Open a case and check the flags yourself
@@ -389,11 +351,11 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="bg-[#f5f5f7] text-[12px]">
-        <div className="mx-auto grid max-w-6xl gap-10 border-t border-[#d2d2d7] px-5 py-12 sm:grid-cols-[1.4fr_1fr_1fr]">
+      <footer className="bg-(--l-band) text-[12px]">
+        <div className="mx-auto grid max-w-6xl gap-10 border-t border-(--l-line) px-5 py-12 sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <EpochLogo className="text-[17px]" />
-            <p className="mt-3 max-w-xs leading-5 text-[#6e6e73]">
+            <p className="mt-3 max-w-xs leading-5 text-(--l-muted)">
               Research use only. Epoch does not diagnose and is not a medical
               device.
             </p>
@@ -429,7 +391,7 @@ function FooterColumn({
 }) {
   return (
     <div>
-      <p className="font-semibold text-[#1d1d1f]">{title}</p>
+      <p className="font-semibold text-(--l-ink)">{title}</p>
       <ul className="mt-3 space-y-2">
         {links.map(([label, href]) => (
           <li key={label}>
@@ -438,12 +400,15 @@ function FooterColumn({
                 href={href}
                 rel="noreferrer"
                 target="_blank"
-                className="text-[#6e6e73] hover:text-[#1d1d1f]"
+                className="text-(--l-muted) hover:text-(--l-ink)"
               >
                 {label}
               </a>
             ) : (
-              <Link href={href} className="text-[#6e6e73] hover:text-[#1d1d1f]">
+              <Link
+                href={href}
+                className="text-(--l-muted) hover:text-(--l-ink)"
+              >
                 {label}
               </Link>
             )}
