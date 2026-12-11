@@ -52,8 +52,11 @@ const CTA_HOVER = IS_DEMO ? "Sign in to the demo" : "Sign in to Epoch";
 const PRIVACY = [
   ["Encrypted", "Every file is encrypted when it is stored."],
   ["Yours only", "Only the account that uploaded a case can open it."],
-  ["No names leak", "File names and patient details never leave the server."],
-  ["Nothing left over", "Temporary copies are deleted straight away."],
+  [
+    "No paths or file names",
+    "The API never returns where or under what name files are stored.",
+  ],
+  ["Nothing left over", "Temporary copies are deleted after each step."],
 ] as const;
 
 const FAQS = [
