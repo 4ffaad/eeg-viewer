@@ -18,26 +18,26 @@ const PARTS = [
   {
     value: "recordings",
     label: "Recordings",
-    title: "EDF archives or Nicolet .e folders",
-    text: "Kept whole and encrypted: every channel, the timing, gaps and annotations.",
+    title: "EDF or Nicolet .e",
+    text: "Kept complete and encrypted.",
   },
   {
     value: "scores",
     label: "Scores",
-    title: "One per four-second window",
-    text: "Windows step two seconds at a time. A high score asks you to look; it is not a diagnosis.",
+    title: "One per 4-second window",
+    text: "A high score means take a look.",
   },
   {
     value: "video",
     label: "Video",
-    title: "Matched by clock metadata",
-    text: "Clips line up with the recording on its own clock. Unmatched clips still play, with their status shown.",
+    title: "Synced to the EEG",
+    text: "Clips line up with the recording automatically.",
   },
   {
     value: "report",
     label: "Report",
-    title: "Optional, visible only to you",
-    text: "Attach the source report if you have one. Deleting the case removes it with everything else.",
+    title: "Optional",
+    text: "Add a report if you have one. Only you can see it.",
   },
 ];
 

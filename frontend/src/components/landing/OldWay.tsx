@@ -16,9 +16,8 @@ import {
  */
 
 const BEFORE =
-  "For years, reviewing a long EEG has meant paging through hours of trace by hand, then hunting for the matching video by timestamp.";
-const AFTER =
-  "Epoch puts every flagged window next to the signal and the clip it came from.";
+  "Reviewing a long EEG means paging through hours of signal, then hunting for the matching video.";
+const AFTER = "Epoch shows you where to look first.";
 
 export function OldWay() {
   const ref = useRef<HTMLDivElement>(null);
