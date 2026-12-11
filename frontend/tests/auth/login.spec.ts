@@ -123,7 +123,7 @@ test("shows the free-backend wake-up message during a slow session check", async
 
   await page.goto("/login");
   await expect(
-    page.getByText(/free demo backend may be waking up/i),
+    page.getByText(/demo server sleeps when nobody is using it/i),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Sign in to Epoch" }),
@@ -148,7 +148,7 @@ test("shows the free-backend wake-up message on a direct workspace visit", async
 
   await page.goto("/dashboard");
   await expect(
-    page.getByText(/free demo backend may be waking up/i),
+    page.getByText(/demo server sleeps when nobody is using it/i),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
 });
