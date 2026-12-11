@@ -27,17 +27,17 @@ const KPIS = [
   {
     value: WINDOWS.toLocaleString("en-US"),
     label: "Windows scored",
-    note: "4 s windows, 2 s stride, 24 h",
+    note: "Across 24 hours",
   },
   {
     value: String(PEAKS.length),
     label: "Windows flagged",
-    note: "Score at or above 0.50",
+    note: "Above 0.50",
   },
   {
     value: `${PEAKS.length * WINDOW_S} s`,
     label: "EEG to read first",
-    note: `${PEAKS.length} flagged windows × 4 s each`,
+    note: `${PEAKS.length} × 4 s`,
   },
   {
     value: Math.max(...PEAKS.map((peak) => peak.score)).toFixed(2),
@@ -80,9 +80,8 @@ export function StatsStory() {
           24 hours of EEG. 12 seconds to read first.
         </h2>
         <p className="max-w-md text-pretty text-[17px] leading-[1.47] tracking-[-0.02em] text-(--l-muted)">
-          One day-long recording, scored window by window. A score is a reason
-          to look, not an answer: an unflagged window is not a clean result, and
-          every window stays readable.
+          Epoch scores the whole day so you know which few seconds to check
+          first.
         </p>
       </div>
 
@@ -231,15 +230,13 @@ export function StatsStory() {
             </tbody>
           </table>
           <p className="mt-4 border-t border-(--l-hair) pt-4 text-[13px] leading-[1.45] text-(--l-muted)">
-            Highest score first. Each row opens the window on all 18 channels,
-            with any matched video.
+            Highest score first.
           </p>
         </div>
       </div>
 
       <p className="mt-4 text-[12px] text-(--l-muted)">
-        Illustration with synthetic development scores, not a measured result.
-        The window count is arithmetic: 4 s windows every 2 s over 24 h.
+        Example with sample scores, not a real result.
       </p>
     </div>
   );

@@ -50,51 +50,34 @@ const CTA_LABEL = IS_DEMO ? "Try the demo" : "Open the workspace";
 const CTA_HOVER = IS_DEMO ? "Sign in to the demo" : "Sign in to Epoch";
 
 const PRIVACY = [
-  [
-    "Encrypted at rest",
-    "Recordings, clips and reports are AES-GCM encrypted outside the database.",
-  ],
-  [
-    "Owner-checked",
-    "Every media, result and download request is checked against its owner.",
-  ],
-  [
-    "No paths exposed",
-    "API responses carry no filenames, paths or patient references.",
-  ],
-  [
-    "Plaintext removed",
-    "Temporary copies are deleted after each read or processing step.",
-  ],
+  ["Encrypted", "Every file is encrypted when it is stored."],
+  ["Yours only", "Only the account that uploaded a case can open it."],
+  ["No names leak", "File names and patient details never leave the server."],
+  ["Nothing left over", "Temporary copies are deleted straight away."],
 ] as const;
 
 const FAQS = [
   [
     "Is Epoch a medical device?",
-    "No. It is a research prototype. It does not diagnose, and a window without a flag never means a patient is seizure-free.",
+    "No. It is a research prototype and does not diagnose. No flag does not mean no seizure.",
   ],
   [
     "What do the scores mean?",
-    "They are uncalibrated model outputs per four-second window, shown as scores rather than probabilities. In the hosted demo they are synthetic development scores.",
+    "How strongly the model reacted to each 4-second window. They are not probabilities. The demo uses sample scores.",
   ],
-  [
-    "Which recordings work?",
-    "EDF archives and legacy Nicolet .e folders. Recordings are resampled to 256 Hz and the exact 18 bipolar channels the model expects.",
-  ],
+  ["Which recordings work?", "EDF files and Nicolet .e folders."],
   [
     "Where are files stored?",
-    "Outside the database, encrypted, in a folder scoped to the case. They are kept until the owning account deletes the case.",
+    "Encrypted, outside the database, until you delete the case.",
   ],
   [
     "Can I upload real patient data to the demo?",
-    "No. The hosted demo is for synthetic or public test files only and resets when it restarts.",
+    "No. Use test or public files only. The demo resets when it restarts.",
   ],
 ] as const;
 
 const heading =
   "text-balance text-[clamp(2.2rem,4.6vw,3.5rem)] font-semibold leading-[1.07] tracking-[-0.025em] text-(--l-ink)";
-const lede =
-  "text-pretty text-[19px] leading-[1.42] tracking-[-0.02em] text-(--l-muted)";
 
 /** Render the public landing page for the hosted demo and project. */
 export default function LandingPage() {
@@ -128,9 +111,8 @@ export default function LandingPage() {
               </span>
             </h1>
             <p className="mx-auto mt-6 max-w-xl text-pretty text-[19px] leading-[1.42] tracking-[-0.02em] text-[#a1a1a6]">
-              Epoch scores every four-second window of an EEG recording and puts
-              each flag next to the signal and the video it came from, in one
-              private case.
+              Epoch scores an EEG recording and shows each flag next to the
+              signal and video it came from.
             </p>
             <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               <SlideTextButton
@@ -155,13 +137,12 @@ export default function LandingPage() {
               />
             </div>
             <p className="mt-6 text-[13px] text-[#86868b]">
-              Research prototype. Not a medical device.
+              Research prototype, not a medical device.
               {IS_DEMO && (
                 <>
                   {" "}
-                  <span className="text-[#ffb340]">Hosted demo:</span> synthetic
-                  development scores, reset on restart. Do not upload real
-                  patient data.
+                  <span className="text-[#ffb340]">Demo:</span> sample scores
+                  only. Don&apos;t upload real patient data.
                 </>
               )}
             </p>
@@ -179,7 +160,7 @@ export default function LandingPage() {
               />
             </div>
             <p className="mt-4 text-center text-[13px] text-[#86868b]">
-              Real screens from Epoch, showing a recording from the{" "}
+              Sample recording from the{" "}
               <a
                 href="https://physionet.org/content/chbmit/1.0.0/"
                 rel="noreferrer"
@@ -207,10 +188,6 @@ export default function LandingPage() {
               <h2 id="workspace-heading" className={`max-w-2xl ${heading}`}>
                 Four tools around one recording
               </h2>
-              <p className={`mt-4 max-w-lg ${lede}`}>
-                Each picks up where the last left off, from the folder you
-                choose to the clip you check against.
-              </p>
             </Reveal>
             <div className="mt-14">
               <ToolColumns />
@@ -225,12 +202,8 @@ export default function LandingPage() {
         >
           <Reveal className="mx-auto max-w-2xl text-center">
             <h2 id="folder-heading" className={heading}>
-              A patient folder goes in as one private case
+              One patient, one private case
             </h2>
-            <p className={`mx-auto mt-5 max-w-md ${lede}`}>
-              Recordings, an optional report and every camera clip land together
-              and are encrypted on arrival.
-            </p>
           </Reveal>
           <div className="mt-14 grid gap-5 lg:grid-cols-2">
             <Reveal className="flex min-h-[28rem] items-center rounded-[28px] bg-(--l-band) p-6 sm:p-10">
@@ -255,12 +228,8 @@ export default function LandingPage() {
             <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.15fr]">
               <Reveal>
                 <h2 id="privacy-heading" className={heading}>
-                  Every request is checked against its owner
+                  Private by default
                 </h2>
-                <p className={`mt-5 max-w-md ${lede}`}>
-                  Files stay encrypted outside the database, and only the
-                  account that uploaded a case can open any part of it.
-                </p>
               </Reveal>
               <Reveal delay={0.1}>
                 <dl className="border-t border-(--l-line)">
@@ -324,9 +293,7 @@ export default function LandingPage() {
 
         <section className="bg-(--l-band) px-5 py-24 text-center sm:py-28">
           <Reveal>
-            <h2 className={heading}>
-              Open a case and check the flags yourself
-            </h2>
+            <h2 className={heading}>Try it yourself</h2>
             <StarBorder
               as="a"
               href="/login"
@@ -356,8 +323,7 @@ export default function LandingPage() {
           <div>
             <EpochLogo className="text-[17px]" />
             <p className="mt-3 max-w-xs leading-5 text-(--l-muted)">
-              Research use only. Epoch does not diagnose and is not a medical
-              device.
+              Research use only. Not a medical device.
             </p>
           </div>
           <FooterColumn

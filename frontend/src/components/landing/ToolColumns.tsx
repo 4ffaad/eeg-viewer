@@ -21,25 +21,25 @@ const TILES: { tag: string; title: string; text: string; art: ReactNode }[] = [
   {
     tag: "Intake",
     title: "EEG intake",
-    text: "Choose one patient folder. Recordings, clips and an optional report become one case, encrypted on arrival.",
+    text: "Drop in one patient folder. It becomes one private case.",
     art: <Shot src="/landing/intake.webp" />,
   },
   {
     tag: "Review",
     title: "Signal viewer",
-    text: "Page through the whole recording on its bipolar channels, with timing, gaps and annotations kept.",
+    text: "Scroll through the full recording, channel by channel.",
     art: <Shot src="/landing/viewer-trace.webp" />,
   },
   {
     tag: "Scores",
     title: "Flagged windows",
-    text: "Every four-second window gets a score. High scores are a prompt to look, not a diagnosis.",
+    text: "Each 4-second window gets a score. High ones are worth a look.",
     art: <FlagsArt />,
   },
   {
     tag: "Video",
     title: "Video sync",
-    text: "Clips play on the EEG clock. Where no camera was recording, the gap stays visible.",
+    text: "Video plays in time with the EEG.",
     art: <VideoArt />,
   },
 ];
@@ -162,7 +162,7 @@ function FlagsArt() {
         <span className="font-normal text-white/60">score 0.81</span>
       </span>
       <p className="absolute -bottom-6 left-0 text-[12px] text-(--l-muted)">
-        Synthetic development scores
+        Sample scores
       </p>
     </div>
   );
