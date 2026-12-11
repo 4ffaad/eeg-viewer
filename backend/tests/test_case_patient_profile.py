@@ -523,7 +523,12 @@ class PatientProfileApiTests(unittest.TestCase):
                 self.assertFalse((root / identifier).exists(), identifier)
 
         self.assertEqual(response.status_code, 204, response.text)
-        eeg_storage.return_value.delete_session.assert_called_once_with("SES-ALICE-01")
+        eeg_storage.return_value.delete_session.assert_called_once()
+        self.assertEqual(
+            eeg_storage.return_value.delete_session.call_args.args[0],
+            "SES-ALICE-01",
+        )
+        self.assertIsNotNone(eeg_storage.return_value.delete_session.call_args.kwargs["db"])
         self.assertEqual(
             {call.args[0] for call in video_storage.return_value.delete_job.call_args_list},
             {"VID-DETECTION-SYNTHETIC", "VID-PRIVACY-SYNTHETIC"},

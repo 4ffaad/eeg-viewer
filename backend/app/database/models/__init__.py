@@ -5,6 +5,7 @@ from backend.app.database.models.clinical_access_event import ClinicalAccessEven
 from backend.app.database.models.clinical_annotation import ClinicalAnnotation
 from backend.app.database.models.case_profile import CasePatientProfile
 from backend.app.database.models.case_source_report import CaseSourceReport
+from backend.app.database.models.private_storage_deletion import PrivateStorageDeletion
 from backend.app.database.models.video_detection import VideoDetectionJob
 from backend.app.database.models.eeg import (
     AnalysisStatus,
@@ -30,6 +31,7 @@ __all__ = [
     "ClinicalAnnotation",
     "CasePatientProfile",
     "CaseSourceReport",
+    "PrivateStorageDeletion",
     "AuthSession",
     "AnalysisStatus",
     "EEGRecording",

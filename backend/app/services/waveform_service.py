@@ -4,6 +4,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 import json
 import fcntl
+import logging
 import os
 import math
 from pathlib import Path
@@ -15,6 +16,7 @@ from backend.app.services.storage_service import StorageError
 
 SECTION_SECONDS = 12
 OVERVIEW_BUCKETS = 2048
+LOGGER = logging.getLogger(__name__)
 
 
 @contextmanager
@@ -111,8 +113,10 @@ def cleanup_incomplete_waveforms(storage, session, record, *, db=None):
             db.refresh(record)
             if record.waveform_state == "ready":
                 return True
-        for path in (root / "retained").glob(f"{record.record_id}.waveform-*.enc"):
-            storage.delete_retained_artifact(path)
+        for path in storage.list_retained_artifacts(
+            session.session_id, f"{record.record_id}.waveform-"
+        ):
+            storage.delete_retained_artifact(path, db=db)
         return True
     finally:
         os.close(descriptor)
@@ -210,7 +214,10 @@ def prepare_waveform(db, session, record, storage, source_path=None):
     except Exception:
         db.rollback()
         for path in created:
-            path.unlink(missing_ok=True)
+            try:
+                storage.delete_retained_artifact(path, db=db)
+            except Exception:
+                LOGGER.warning("Incomplete encrypted waveform cleanup will be retried.")
         record.waveform_manifest_path = None
         record.waveform_state = "failed"
         db.add(record)

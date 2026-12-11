@@ -67,6 +67,16 @@ class VideoStorage:
 
         return self._storage.root
 
+    def artifact_exists(self, path: Path) -> bool:
+        """Check an encrypted video artifact in the configured private store."""
+
+        return self._storage.artifact_exists(path)
+
+    def artifact_size(self, path: Path) -> int:
+        """Return the encrypted size of a video artifact."""
+
+        return self._storage.artifact_size(path)
+
     @staticmethod
     def _validate_job_id(job_id: str) -> str:
         if not job_id.startswith("VID-") or Path(job_id).name != job_id:
@@ -437,6 +447,7 @@ class VideoStorage:
         self,
         job_id: str,
         *,
+        db=None,
         keep_retained: bool = True,
         preserve_playback: bool = False,
         keep_original: bool = False,
@@ -457,15 +468,16 @@ class VideoStorage:
         )
         self._storage.cleanup_session(
             self._validate_job_id(job_id),
+            db=db,
             keep_retained=keep_retained,
             preserve_work_files=preserve,
             keep_original=keep_original,
         )
 
-    def delete_job(self, job_id: str) -> None:
+    def delete_job(self, job_id: str, *, db=None) -> None:
         """Remove all private media for a job."""
 
-        self._storage.delete_session(self._validate_job_id(job_id))
+        self._storage.delete_session(self._validate_job_id(job_id), db=db)
 
     @contextmanager
     def preflight_upload_lease(self, job_id: str) -> Iterator[None]:

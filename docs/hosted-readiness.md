@@ -1,13 +1,16 @@
 # Hosted readiness and real EEG requirements
 
-Updated 9 December 2026. This records what the current public demo has proved
+Updated 10 December 2026. This records what the current public demo has proved
 and what it has not proved. The hosted service is a synthetic workflow demo,
 not a patient-data service or real EEG analysis deployment.
 
 ## Verified with synthetic data
 
-- Render started commit `b116c0522b6a4746533c66baf06d3887581b75c6`, applied
-  migration `038_prepared_waveforms`, and passed application startup.
+- The synthetic browser/API workflow below was run against commit
+  `b116c0522b6a4746533c66baf06d3887581b75c6` before the latest storage PR.
+  On 10 December, Render logs confirmed deployment of `b3113eb53601aaaf14e0ac74cc7b5dfc7d852a6b`,
+  migration `038_prepared_waveforms`, and successful application startup. The
+  full browser workflow has not yet been repeated against that deployment.
 - The Vercel UI and API proxy both responded. A synthetic 120-second, 18-channel,
   256 Hz EDF archive completed the upload and preparation workflow.
 - The browser result page loaded, displayed the development-stub warning and
@@ -37,14 +40,13 @@ not a patient-data service or real EEG analysis deployment.
   uncached waveform request or the updated canvas render, so full seek latency
   remains unmeasured. Deleting the synthetic case returned `204`, and a
   subsequent session read returned `404`.
-- That browser run also exposed one expected-policy `403`: the hosted upload UI
+- That browser run exposed one expected-policy `403`: the hosted upload UI
   tried `POST /api/patient-report` for the DOCX, while that endpoint is
-  intentionally restricted to loopback development. The open PR changes the
-  hosted UI to skip that request and explain that the report is retained
-  encrypted but its text is not extracted. This frontend fix must be deployed
-  before confirming the live browser has no `403` for report selection. A local
-  production build of the PR showed the explanation, made zero requests to the
-  report endpoint, and had no same-origin HTTP errors.
+  intentionally restricted to loopback development. PR #9 merged a frontend
+  fix that skips the request and explains that the report is retained encrypted
+  but its text is not extracted. Its local production build made zero requests
+  to the report endpoint. Recheck this on the hosted deployment before marking
+  the live upload flow complete.
 
 These are synthetic, single-browser measurements, not a repeatable performance
 benchmark or a clinical validation. Render's sleep/wake delay dominates the
@@ -63,12 +65,16 @@ min/max display envelope so spikes and gaps remain visible.
   `uncalibrated_probability`. This verifies loading and inference plumbing only;
   it does not validate performance on any EEG dataset. The artifact is not in
   Git and is not included in the Render service.
-- The backend uses local database/file storage. The container's files and
-  generated encryption key are temporary. Accounts, uploads, results, and
-  encryption keys do not survive restart or redeploy. Do not upload real EEG,
-  patient reports, identifying details, or clinical video.
+- The live deployment still uses local SQLite/filesystem storage; the opt-in
+  PostgreSQL/S3 support in this PR is not deployed or configured. Its container
+  files and generated encryption key are temporary, so accounts, uploads,
+  results, and encryption keys do not survive restart or redeploy. Do not
+  upload real EEG, patient reports, identifying details, or clinical video.
 - Public registration requires the Render-only
   `DEMO_REGISTRATION_INVITE_CODE`. If it is missing, sign-up fails closed.
+  The Blueprint now declares this as an unsynchronized secret so a new service
+  setup prompts its owner to configure it. The current Render value still needs
+  confirmation in the dashboard.
   The code is shared and reusable, and does not verify email ownership. Existing
   accounts can still sign in. Rotate the code after a leak; use a verified
   identity provider for real access control.
@@ -79,8 +85,10 @@ min/max display envelope so spikes and gaps remain visible.
   proxy and configured edge gate; they do not test database durability, model
   assets, or upload processing. They do not confirm alert delivery. Enable
   GitHub failed-workflow email notifications in the account's notification
-  settings if email alerts are wanted. Render deployment-failure notifications
-  remain a separate control.
+  settings if email alerts are wanted. To use an external uptime monitor,
+  create a monitor for the public `/health` endpoint in that provider's
+  dashboard and set its notification contact there. Render deployment-failure
+  notifications remain a separate control.
 - `render.yaml` explicitly targets `main` and requests auto-deploy after CI
   checks pass. The live service still needs a Blueprint sync after merge. A
   **Deploy a specific commit** action disables auto-deploy, which may explain

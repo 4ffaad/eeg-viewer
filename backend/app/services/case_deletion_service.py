@@ -147,9 +147,9 @@ def delete_case(
     video_storage = video_storage or VideoStorage()
     try:
         for session in sessions:
-            eeg_storage.delete_session(session.session_id)
+            eeg_storage.delete_session(session.session_id, db=db)
         for job in (*detection_jobs, *privacy_jobs):
-            video_storage.delete_job(job.job_id)
+            video_storage.delete_job(job.job_id, db=db)
     except Exception as exc:
         db.rollback()
         raise CaseDeletionStorageError from exc
@@ -169,6 +169,12 @@ def delete_case(
     except Exception:
         db.rollback()
         raise
+
+    from backend.app.services.private_storage_deletion_service import (
+        drain_private_prefix_deletions,
+    )
+
+    drain_private_prefix_deletions(db)
 
     try:
         delete_case_source_report(db, case_id=case_id, owner_user_id=owner_user_id)

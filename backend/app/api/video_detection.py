@@ -707,8 +707,7 @@ def prepare_reference_playback(
     expected_original = storage.root / job.job_id / "original" / "video.input.enc"
     original_exists = bool(
         job.original_path == str(expected_original)
-        and expected_original.is_file()
-        and not expected_original.is_symlink()
+        and storage.artifact_exists(expected_original)
     )
     if not original_exists:
         raise HTTPException(404, "The encrypted source video is unavailable.")
@@ -720,8 +719,7 @@ def prepare_reference_playback(
         stored = Path(job.playback_path) if job.playback_path else None
         if (
             stored in {expected_playback, expected_legacy}
-            and stored.is_file()
-            and not stored.is_symlink()
+            and storage.artifact_exists(stored)
         ):
             return {"job": service.public_job(db, job, storage)}
         # Recover a missing derived copy from the retained encrypted original
@@ -778,8 +776,7 @@ def reference_playback(
             expected = storage.root / job.job_id / "original" / "video.input.enc"
             if (
                 job.original_path != str(expected)
-                or not expected.is_file()
-                or expected.is_symlink()
+                or not storage.artifact_exists(expected)
             ):
                 raise StorageError("Stored source path is invalid.")
             return storage.source_playback_response(

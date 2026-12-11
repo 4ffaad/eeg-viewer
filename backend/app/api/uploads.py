@@ -198,6 +198,11 @@ def delete_staged_upload(
         draft = get_upload_draft(db, draft_id, current_user.id)
         if draft is None:
             raise HTTPException(status_code=404, detail="Upload draft was not found.")
-        storage.delete_draft(draft.draft_id)
+        storage.delete_draft(draft.draft_id, db=db)
         db.delete(draft)
         db.commit()
+        from backend.app.services.private_storage_deletion_service import (
+            drain_private_prefix_deletions,
+        )
+
+        drain_private_prefix_deletions(db)

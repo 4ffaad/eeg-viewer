@@ -117,13 +117,15 @@ def service_retained_bytes(storage: SessionStorage) -> int:
     source-report and video stores, so the service ceiling counts all of them.
     """
 
-    local_bytes = SessionStorage._tree_bytes(storage.root.parent)
     try:
         object_storage = get_object_storage()
-        remote_bytes = object_storage.total_size() if object_storage is not None else 0
+        if object_storage is not None:
+            # The object store is authoritative for ciphertext. Local session
+            # files are caches, so count only transient work beside remote data.
+            return object_storage.total_size() + storage.local_transient_bytes()
     except ObjectStorageError as exc:
         raise StorageError("Private object-storage quota is unavailable.") from exc
-    return local_bytes + remote_bytes
+    return SessionStorage._tree_bytes(storage.root.parent)
 
 
 @contextmanager

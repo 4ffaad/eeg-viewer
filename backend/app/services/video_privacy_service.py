@@ -408,7 +408,7 @@ def _rollback_admission_job(db: Session, job: VideoPrivacyJob, storage: VideoSto
     owner_user_id = job.owner_user_id
     content_fingerprint = job.content_fingerprint
     try:
-        storage.delete_job(job_id)
+        storage.delete_job(job_id, db=db)
     except Exception:
         LOGGER.warning("Privacy admission cleanup failed; retaining a terminal retry record.")
         db.rollback()
@@ -481,7 +481,7 @@ async def create_video_job(
             job.content_fingerprint = fingerprint
         job.original_path = str(encrypted)
         # Size is a coarse technical field, not client-provided identity.
-        job.file_size_bytes = max(0, encrypted.stat().st_size)
+        job.file_size_bytes = storage.artifact_size(encrypted)
         preflight = await asyncio.to_thread(_preflight_uploaded_video, storage, job.job_id, encrypted)
         job.fps = float(preflight["fps"])
         job.width = int(preflight["width"])
@@ -565,7 +565,7 @@ def _fail_locked_privacy_job(
 
     cleanup_succeeded = True
     try:
-        storage.cleanup(job.job_id, keep_retained=False)
+        storage.cleanup(job.job_id, db=db, keep_retained=False)
     except Exception:
         cleanup_succeeded = False
         LOGGER.exception("Privacy job cleanup failed after processing error.")
@@ -647,14 +647,14 @@ def _publish_privacy_result(
     current.current_stage = "cleanup"
     current.completed_at = utc_now()
     current.error_message = None
-    storage.cleanup(current.job_id, keep_retained=True)
+    storage.cleanup(current.job_id, db=db, keep_retained=True)
     current.original_path = None
     current.original_removed_at = utc_now()
 
     if current.retention_expires_at and _is_expired(current.retention_expires_at):
         cleanup_succeeded = True
         try:
-            storage.delete_job(current.job_id)
+            storage.delete_job(current.job_id, db=db)
         except Exception:
             cleanup_succeeded = False
             LOGGER.warning("Expired privacy publication cleanup is pending.")
@@ -841,12 +841,12 @@ def sweep_video_privacy_jobs(*, startup: bool = False) -> None:
                 continue
             if job.status in {VideoPrivacyStatus.READY, VideoPrivacyStatus.NEEDS_REVIEW}:
                 try:
-                    storage.cleanup(job.job_id, keep_retained=True)
+                    storage.cleanup(job.job_id, db=db, keep_retained=True)
                 except Exception:
                     LOGGER.exception("Privacy work cleanup failed")
             elif job.status in {VideoPrivacyStatus.FAILED, VideoPrivacyStatus.EXPIRED}:
                 try:
-                    storage.cleanup(job.job_id, keep_retained=False)
+                    storage.cleanup(job.job_id, db=db, keep_retained=False)
                 except Exception:
                     LOGGER.exception("Failed privacy job cleanup failed")
             _expire_if_needed(db, job, storage)
@@ -878,7 +878,7 @@ def _expire_if_needed(db: Session, job: VideoPrivacyJob, storage: VideoStorage |
         }
     ):
         if storage is not None:
-            storage.delete_job(job.job_id)
+            storage.delete_job(job.job_id, db=db)
         job.status = VideoPrivacyStatus.EXPIRED
         job.current_stage = "retention-expired"
         job.original_path = None

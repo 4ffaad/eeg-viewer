@@ -130,17 +130,27 @@ def cleanup_expired_drafts(db: Session, storage: SessionStorage) -> None:
     expired = list_expired_upload_drafts(db, utc_now())
     if not expired:
         return
-    storage.cleanup_expired_drafts([draft.draft_id for draft in expired])
+    storage.cleanup_expired_drafts([draft.draft_id for draft in expired], db=db)
     for draft in expired:
         db.delete(draft)
     db.commit()
+    from backend.app.services.private_storage_deletion_service import (
+        drain_private_prefix_deletions,
+    )
+
+    drain_private_prefix_deletions(db)
 
 
-def _cleanup_finalized_draft(storage: SessionStorage, draft_id: str) -> None:
+def _cleanup_finalized_draft(db: Session, storage: SessionStorage, draft_id: str) -> None:
     """Remove temporary ciphertext without invalidating a committed session."""
 
     try:
-        storage.delete_draft(draft_id)
+        storage.delete_draft(draft_id, db=db)
+        from backend.app.services.private_storage_deletion_service import (
+            drain_private_prefix_deletions,
+        )
+
+        drain_private_prefix_deletions(db)
     except Exception:
         LOGGER.warning("Encrypted draft cleanup deferred after finalization.")
 
@@ -311,9 +321,14 @@ def finalize_upload_draft(
             return DraftFinalizationResult(existing_session, created=False)
         raise ValueError("Upload draft was not found or has expired.")
     if _is_expired(draft.expires_at):
-        storage.delete_draft(draft.draft_id)
+        storage.delete_draft(draft.draft_id, db=db)
         db.delete(draft)
         db.commit()
+        from backend.app.services.private_storage_deletion_service import (
+            drain_private_prefix_deletions,
+        )
+
+        drain_private_prefix_deletions(db)
         raise ValueError("Upload draft has expired. Choose the archive again.")
 
     ensure_case_reference(db, case_id, owner_user_id)
@@ -344,6 +359,7 @@ def finalize_upload_draft(
                 ensure_case_reference(db, case_id, owner_user_id)
             db.add(session)
             db.flush()
+            storage.queue_draft_deletion(draft.draft_id, db=db)
             db.delete(draft)
             commit_attempted = True
             db.commit()
@@ -367,14 +383,14 @@ def finalize_upload_draft(
                         storage.delete_session(session.session_id)
                     except Exception:
                         LOGGER.warning("Duplicate encrypted session cleanup deferred.")
-                _cleanup_finalized_draft(storage, draft_id)
+                _cleanup_finalized_draft(db, storage, draft_id)
                 return DraftFinalizationResult(
                     committed_session,
                     created=committed_session.session_id == session.session_id,
                 )
         storage.delete_session(session.session_id)
         raise
-    _cleanup_finalized_draft(storage, draft.draft_id)
+    _cleanup_finalized_draft(db, storage, draft.draft_id)
     return DraftFinalizationResult(session, created=True)
 
 
@@ -482,6 +498,8 @@ def public_record(
     model_alert_window_count: int = 0,
     model_metadata: dict[str, str] | None = None,
     alert_intervals: list[tuple[float, float]] | None = None,
+    storage: SessionStorage | None = None,
+    artifact_availability: dict[str, bool] | None = None,
 ) -> dict:
     """Serialize recording metadata without sensitive names or paths.
 
@@ -504,6 +522,10 @@ def public_record(
         Safe API representation using generated display names.
     """
 
+    source_path = Path(record.original_artifact_path) if record.original_artifact_path else None
+    availability = artifact_availability
+    if source_path is not None and availability is None:
+        availability = (storage or SessionStorage()).artifacts_exist([source_path])
     payload = {
         "record_id": record.record_id,
         "waveform_state": getattr(record, "waveform_state", "not_prepared"),
@@ -513,7 +535,7 @@ def public_record(
         # generated display name, never the submitted filename.
         "source_filename": f"recording_{record.sequence_index:02d}.edf",
         "source_format": record.source_format,
-        "source_available": bool(record.original_artifact_path and Path(record.original_artifact_path).is_file()),
+        "source_available": bool(source_path and availability and availability.get(str(source_path))),
         "retention_policy": session.retention_policy if session else "legacy",
         "duration_seconds": record.duration_seconds,
         "sampling_rate": record.sampling_rate,
@@ -550,6 +572,8 @@ def _public_session_payload(
     alert_counts: dict[int, int],
     model_metadata: dict[int, dict[str, str]],
     alert_windows: dict[int, list],
+    storage: SessionStorage | None = None,
+    artifact_availability: dict[str, bool] | None = None,
 ) -> dict:
     """Build one session response from already-loaded summary data."""
 
@@ -557,6 +581,14 @@ def _public_session_payload(
     completed_count = sum(record.status.value == "inferred" for record in records)
     failed_count = sum(record.status.value == "failed" for record in records)
     finished_count = completed_count + failed_count
+    storage = storage or SessionStorage()
+    source_paths = [
+        Path(path)
+        for path in [session.original_path, *(record.original_artifact_path for record in records)]
+        if path
+    ]
+    if artifact_availability is None:
+        artifact_availability = storage.artifacts_exist(source_paths)
     public_records = [
         public_record(
             record,
@@ -564,6 +596,8 @@ def _public_session_payload(
             model_alert_window_count=alert_counts.get(record.id or 0, 0),
             model_metadata=model_metadata.get(record.id or 0),
             alert_intervals=model_alert_intervals(alert_windows.get(record.id or 0, [])),
+            storage=storage,
+            artifact_availability=artifact_availability,
         )
         for record in records
     ]
@@ -572,7 +606,10 @@ def _public_session_payload(
         "session_id": session.session_id,
         "case_id": session.case_id,
         "retention_policy": session.retention_policy,
-        "source_available": bool(session.original_path and Path(session.original_path).is_file()),
+        "source_available": bool(
+            session.original_path
+            and artifact_availability.get(str(Path(session.original_path)))
+        ),
         "privacy_method": canonical_profile,
         "privacy_methods": list(methods_from_profile(canonical_profile)),
         "status": session.status.value,
@@ -598,7 +635,12 @@ def _public_session_payload(
     }
 
 
-def public_session(db: Session, session: EEGSession, owner_user_id: int | None = None) -> dict:
+def public_session(
+    db: Session,
+    session: EEGSession,
+    owner_user_id: int | None = None,
+    storage: SessionStorage | None = None,
+) -> dict:
     """Serialize a session and its recordings for public API responses.
 
     Parameters
@@ -616,12 +658,14 @@ def public_session(db: Session, session: EEGSession, owner_user_id: int | None =
 
     records = list_recordings_for_session(db, session.id, owner_user_id) if session.id is not None else []
     record_ids = [record.id for record in records if record.id is not None]
+    storage = storage or SessionStorage()
     payload = _public_session_payload(
         session,
         records,
         list_flagged_window_counts(db, record_ids),
         list_model_metadata(db, record_ids),
         list_flagged_prediction_windows(db, record_ids),
+        storage,
     )
     recording_indexes = {
         record.id: record.sequence_index
@@ -659,7 +703,11 @@ def public_session(db: Session, session: EEGSession, owner_user_id: int | None =
     return payload
 
 
-def public_session_list(db: Session, owner_user_id: int | None = None) -> list[dict]:
+def public_session_list(
+    db: Session,
+    owner_user_id: int | None = None,
+    storage: SessionStorage | None = None,
+) -> list[dict]:
     """Serialize all sessions in newest-first order.
 
     Parameters
@@ -673,6 +721,7 @@ def public_session_list(db: Session, owner_user_id: int | None = None) -> list[d
         Safe public session summaries.
     """
 
+    storage = storage or SessionStorage()
     sessions = list_sessions(db, owner_user_id)
     session_ids = [session.id for session in sessions if session.id is not None]
     records = list_recordings_for_sessions(db, session_ids, owner_user_id)
@@ -684,6 +733,15 @@ def public_session_list(db: Session, owner_user_id: int | None = None) -> list[d
     alert_counts = list_flagged_window_counts(db, record_ids)
     model_metadata = list_model_metadata(db, record_ids)
     alert_windows = list_flagged_prediction_windows(db, record_ids)
+    source_paths = [
+        Path(path)
+        for path in [
+            *(session.original_path for session in sessions),
+            *(record.original_artifact_path for record in records),
+        ]
+        if path
+    ]
+    artifact_availability = storage.artifacts_exist(source_paths)
     return [
         _public_session_payload(
             session,
@@ -691,6 +749,8 @@ def public_session_list(db: Session, owner_user_id: int | None = None) -> list[d
             alert_counts,
             model_metadata,
             alert_windows,
+            storage,
+            artifact_availability,
         )
         for session in sessions
     ]
@@ -735,7 +795,7 @@ def delete_session(db: Session, storage: SessionStorage, session: EEGSession) ->
         EEGRecording.waveform_state == "preparing",
     )).first() is not None:
         raise ValueError("Wait until waveform preparation finishes before deleting this session.")
-    storage.delete_session(session.session_id)
+    storage.delete_session(session.session_id, db=db)
     try:
         if delete_case_profile and session.owner_user_id is not None:
             stage_patient_profile_deletion(
@@ -747,6 +807,11 @@ def delete_session(db: Session, storage: SessionStorage, session: EEGSession) ->
     except Exception:
         db.rollback()
         raise
+    from backend.app.services.private_storage_deletion_service import (
+        drain_private_prefix_deletions,
+    )
+
+    drain_private_prefix_deletions(db)
     if delete_case_profile and session.owner_user_id is not None:
         try:
             delete_case_source_report(

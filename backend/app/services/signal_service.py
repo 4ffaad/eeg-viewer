@@ -132,7 +132,7 @@ def _build_signal_preview(
         raise SignalPreviewUnavailable(str(exc)) from exc
 
     artifact = Path(record.retained_artifact_path)
-    if not artifact.exists():
+    if not storage.artifact_exists(artifact):
         raise SignalPreviewUnavailable("The retained signal preview is no longer available.")
 
     suffix = ".edf" if artifact.name.endswith(".edf.enc") else ".npz" if artifact.name.endswith(".npz.enc") else ""

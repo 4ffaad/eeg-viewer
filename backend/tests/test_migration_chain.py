@@ -13,7 +13,7 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 ALEMBIC_CONFIG = REPOSITORY_ROOT / "backend" / "alembic.ini"
-EXPECTED_HEAD = "038_prepared_waveforms"
+EXPECTED_HEAD = "039_object_delete_outbox"
 
 
 class MigrationChainTests(unittest.TestCase):
@@ -54,6 +54,14 @@ class MigrationChainTests(unittest.TestCase):
                 "SELECT version_num FROM alembic_version"
             ).fetchone()
             self.assertEqual((EXPECTED_HEAD,), head)
+
+            deletion_columns = {
+                column[1]
+                for column in connection.execute(
+                    "PRAGMA table_info(private_storage_deletions)"
+                ).fetchall()
+            }
+            self.assertEqual({"target", "delete_prefix", "created_at"}, deletion_columns)
 
             report_columns = connection.execute(
                 "PRAGMA table_info(case_source_reports)"
