@@ -24,25 +24,26 @@ export function BackendLoader({
   size?: number;
   className?: string;
 }) {
+  const [waking, setWaking] = useState(false);
   const [waitedMs, setWaitedMs] = useState(0);
 
   useEffect(() => {
     if (!IS_HOSTED_DEMO) return;
     const started = Date.now();
-    const timer = window.setInterval(
+    const hint = window.setTimeout(() => setWaking(true), WAKE_HINT_AFTER_MS);
+    const counter = window.setInterval(
       () => setWaitedMs(Date.now() - started),
       1000,
     );
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(hint);
+      window.clearInterval(counter);
+    };
   }, []);
-
-  const waking = IS_HOSTED_DEMO && waitedMs >= WAKE_HINT_AFTER_MS;
   const stacked = layout === "stacked";
 
   return (
     <div
-      role="status"
-      aria-live="polite"
       className={`flex ${stacked ? "flex-col items-center text-center" : "items-center gap-3"} ${className}`}
     >
       <BouncingDots
@@ -51,14 +52,23 @@ export function BackendLoader({
         className="text-teal"
       />
       <div className={stacked ? "mt-5" : ""}>
-        <p className="text-sm font-medium text-ink">{label}</p>
+        {/* Only the label and the one-off note are announced; the ticking
+            counter sits outside the live region so it is not read each second. */}
+        <div role="status" aria-live="polite">
+          <p className="text-sm font-medium text-ink">{label}</p>
+          {waking && (
+            <p className="mt-2 max-w-sm text-sm leading-6 text-ink-muted">
+              The demo server sleeps when nobody is using it and is starting up
+              now. This can take up to a minute.
+            </p>
+          )}
+        </div>
         {waking && (
-          <p className="mt-2 max-w-sm text-sm leading-6 text-ink-muted">
-            The demo server sleeps when nobody is using it and is starting up
-            now. This can take up to a minute.{" "}
-            <span className="tabular-nums text-ink-faint">
-              {Math.round(waitedMs / 1000)} s
-            </span>
+          <p
+            aria-hidden="true"
+            className="mt-1 text-sm tabular-nums text-ink-faint"
+          >
+            Waiting {Math.round(waitedMs / 1000)} s
           </p>
         )}
       </div>
