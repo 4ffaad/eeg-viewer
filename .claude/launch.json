@@ -1,0 +1,80 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "frontend-demo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3100"
+      ],
+      "port": 3100,
+      "env": {
+        "NEXT_PUBLIC_DEMO_MODE": "true"
+      }
+    },
+    {
+      "name": "frontend-stub",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev",
+        "--",
+        "--hostname",
+        "127.0.0.1",
+        "--port",
+        "3200"
+      ],
+      "port": 3200,
+      "env": {
+        "NEXT_DIST_DIR": ".next-stub",
+        "NEXT_TSCONFIG_PATH": "tsconfig.e2e.json",
+        "NEXT_PUBLIC_API_BASE_URL": "http://127.0.0.1:8000",
+        "NEXT_PUBLIC_USE_API_STUB": "true",
+        "NEXT_PUBLIC_AUTH_MODE": "stub",
+        "NEXT_PUBLIC_ENABLE_SIGNAL_PREVIEW": "true",
+        "NEXT_PUBLIC_ENABLE_FULL_SIGNAL_PREVIEW": "true"
+      }
+    },
+    {
+      "name": "frontend-local",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev",
+        "--",
+        "--hostname",
+        "127.0.0.1",
+        "--port",
+        "3000"
+      ],
+      "port": 3000,
+      "env": {
+        "NEXT_DIST_DIR": ".next-local"
+      }
+    },
+    {
+      "name": "frontend-app",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3000"
+      ],
+      "port": 3000
+    }
+  ]
+}

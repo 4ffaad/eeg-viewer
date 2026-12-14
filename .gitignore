@@ -57,3 +57,6 @@ backend/model/model-contract.json
 
 # Per-machine editor/tool preferences.
 .impeccable/
+
+# graphify knowledge-graph cache (generated)
+graphify-out/
