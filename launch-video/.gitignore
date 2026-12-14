@@ -1,0 +1,32 @@
+# Launch video: only sources, scripts and notes are tracked. Renders, audio, screenshots and the demo data stay
+# local (about 2 GB) and are rebuilt by the tools in tools/, desktop/step.mjs and the Remotion composition.
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.blend
+*.blend1
+*.edf
+*.zip
+*.bak
+*.log
+.DS_Store
+node_modules
+__pycache__/
+# synthetic demo recordings and the local test-account login: never commit
+demo-data/
+episodes/*/resolve/
+episodes/*/drafts/
+episodes/*/skill-drafts/
+**/frames/
+**/stills/
+# browser session cookie and captured record paths from the local app
+desktop/state.json
+desktop/shots/

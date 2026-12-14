@@ -1,0 +1,74 @@
+[
+ {
+  "id": "l1_hours",
+  "text": "Hours of brainwaves.",
+  "say": "Hours of brainwaves.",
+  "pause": 0.15
+ },
+ {
+  "id": "l2_moment",
+  "text": "One moment that matters.",
+  "say": "One moment that matters.",
+  "pause": 0.3
+ },
+ {
+  "id": "l3_old",
+  "text": "Finding it? Hours of scrolling.",
+  "say": "Finding it? Hours of scrolling.",
+  "pause": 0.25
+ },
+ {
+  "id": "l4_turn",
+  "text": "Not anymore.",
+  "say": "Not anymore.",
+  "pause": 0.3
+ },
+ {
+  "id": "l5_name",
+  "text": "Meet Epoch.",
+  "say": "Meet Eepock.",
+  "pause": 0.4
+ },
+ {
+  "id": "l6_drop",
+  "text": "Drop in a case.",
+  "say": "Drop in a case.",
+  "pause": 0.12
+ },
+ {
+  "id": "l7_see",
+  "text": "See every channel.",
+  "say": "See every channel.",
+  "pause": 0.12
+ },
+ {
+  "id": "l8_score",
+  "text": "Score every window.",
+  "say": "Score every window.",
+  "pause": 0.15
+ },
+ {
+  "id": "l9_clock",
+  "text": "Watch the video on the same clock.",
+  "say": "Watch the video on the same clock.",
+  "pause": 0.2
+ },
+ {
+  "id": "l10_jump",
+  "text": "Jump straight to the moment.",
+  "say": "Jump straight to the moment!",
+  "pause": 0.35
+ },
+ {
+  "id": "l11_you",
+  "text": "Then you decide.",
+  "say": "Then you decide.",
+  "pause": 0.4
+ },
+ {
+  "id": "l12_end",
+  "text": "Epoch. Know where to look.",
+  "say": "Eepock. Know where to look.",
+  "pause": 0.0
+ }
+]

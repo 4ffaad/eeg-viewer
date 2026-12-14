@@ -1,0 +1,278 @@
+[
+{
+"id": "l1_hours",
+"word": "Hours",
+"start": 0.0,
+"end": 0.46
+},
+{
+"id": "l1_hours",
+"word": "of",
+"start": 0.46,
+"end": 0.6
+},
+{
+"id": "l1_hours",
+"word": "brainwaves.",
+"start": 0.6,
+"end": 1.36
+},
+{
+"id": "l2_moment",
+"word": "One",
+"start": 1.56,
+"end": 2.18
+},
+{
+"id": "l2_moment",
+"word": "moment",
+"start": 2.18,
+"end": 2.44
+},
+{
+"id": "l2_moment",
+"word": "that",
+"start": 2.44,
+"end": 2.6
+},
+{
+"id": "l2_moment",
+"word": "matters.",
+"start": 2.6,
+"end": 2.96
+},
+{
+"id": "l3_old",
+"word": "Finding",
+"start": 3.42,
+"end": 4.0
+},
+{
+"id": "l3_old",
+"word": "it?",
+"start": 4.0,
+"end": 4.38
+},
+{
+"id": "l3_old",
+"word": "Hours",
+"start": 4.9,
+"end": 5.38
+},
+{
+"id": "l3_old",
+"word": "of",
+"start": 5.38,
+"end": 5.52
+},
+{
+"id": "l3_old",
+"word": "scrolling.",
+"start": 5.52,
+"end": 5.9
+},
+{
+"id": "l4_turn",
+"word": "Not",
+"start": 6.38,
+"end": 6.88
+},
+{
+"id": "l4_turn",
+"word": "anymore.",
+"start": 6.88,
+"end": 7.2
+},
+{
+"id": "l5_name",
+"word": "Meet",
+"start": 7.74,
+"end": 8.26
+},
+{
+"id": "l5_name",
+"word": "Epoch.",
+"start": 8.26,
+"end": 8.78
+},
+{
+"id": "l6_drop",
+"word": "Drop",
+"start": 8.94,
+"end": 9.24
+},
+{
+"id": "l6_drop",
+"word": "in",
+"start": 9.24,
+"end": 9.44
+},
+{
+"id": "l6_drop",
+"word": "a",
+"start": 9.44,
+"end": 9.56
+},
+{
+"id": "l6_drop",
+"word": "case.",
+"start": 9.56,
+"end": 9.94
+},
+{
+"id": "l7_see",
+"word": "See",
+"start": 10.28,
+"end": 10.56
+},
+{
+"id": "l7_see",
+"word": "every",
+"start": 10.56,
+"end": 10.88
+},
+{
+"id": "l7_see",
+"word": "channel.",
+"start": 10.88,
+"end": 11.26
+},
+{
+"id": "l8_score",
+"word": "Score",
+"start": 11.52,
+"end": 11.96
+},
+{
+"id": "l8_score",
+"word": "every",
+"start": 11.96,
+"end": 12.26
+},
+{
+"id": "l8_score",
+"word": "window.",
+"start": 12.26,
+"end": 12.62
+},
+{
+"id": "l9_clock",
+"word": "Watch",
+"start": 13.52,
+"end": 13.76
+},
+{
+"id": "l9_clock",
+"word": "the",
+"start": 13.76,
+"end": 13.94
+},
+{
+"id": "l9_clock",
+"word": "video",
+"start": 13.94,
+"end": 14.18
+},
+{
+"id": "l9_clock",
+"word": "on",
+"start": 14.18,
+"end": 14.38
+},
+{
+"id": "l9_clock",
+"word": "the",
+"start": 14.38,
+"end": 14.48
+},
+{
+"id": "l9_clock",
+"word": "same",
+"start": 14.48,
+"end": 14.7
+},
+{
+"id": "l9_clock",
+"word": "clock.",
+"start": 14.7,
+"end": 15.1
+},
+{
+"id": "l10_jump",
+"word": "Jump",
+"start": 15.68,
+"end": 15.9
+},
+{
+"id": "l10_jump",
+"word": "straight",
+"start": 15.9,
+"end": 16.32
+},
+{
+"id": "l10_jump",
+"word": "to",
+"start": 16.32,
+"end": 16.56
+},
+{
+"id": "l10_jump",
+"word": "the",
+"start": 16.56,
+"end": 16.66
+},
+{
+"id": "l10_jump",
+"word": "moment.",
+"start": 16.66,
+"end": 17.04
+},
+{
+"id": "l11_you",
+"word": "Then",
+"start": 17.52,
+"end": 18.12
+},
+{
+"id": "l11_you",
+"word": "you",
+"start": 18.12,
+"end": 18.32
+},
+{
+"id": "l11_you",
+"word": "decide.",
+"start": 18.32,
+"end": 18.8
+},
+{
+"id": "l12_end",
+"word": "Epoch.",
+"start": 19.62,
+"end": 20.1
+},
+{
+"id": "l12_end",
+"word": "Know",
+"start": 20.34,
+"end": 20.68
+},
+{
+"id": "l12_end",
+"word": "where",
+"start": 20.68,
+"end": 21.02
+},
+{
+"id": "l12_end",
+"word": "to",
+"start": 21.02,
+"end": 21.16
+},
+{
+"id": "l12_end",
+"word": "look.",
+"start": 21.16,
+"end": 21.4
+}
+]

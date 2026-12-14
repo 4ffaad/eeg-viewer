@@ -1,0 +1,417 @@
+[
+{
+"id": "l1_hours",
+"word": "Hours",
+"start": 0.0,
+"end": 0.64
+},
+{
+"id": "l1_hours",
+"word": "of",
+"start": 0.64,
+"end": 0.9
+},
+{
+"id": "l1_hours",
+"word": "brainwaves.",
+"start": 0.9,
+"end": 1.62
+},
+{
+"id": "l2_moment",
+"word": "One",
+"start": 1.9,
+"end": 2.4
+},
+{
+"id": "l2_moment",
+"word": "moment",
+"start": 2.4,
+"end": 2.78
+},
+{
+"id": "l2_moment",
+"word": "that",
+"start": 2.78,
+"end": 3.04
+},
+{
+"id": "l2_moment",
+"word": "matters.",
+"start": 3.04,
+"end": 3.48
+},
+{
+"id": "l3_old",
+"word": "Finding",
+"start": 4.04,
+"end": 4.44
+},
+{
+"id": "l3_old",
+"word": "it?",
+"start": 4.44,
+"end": 4.72
+},
+{
+"id": "l3_old",
+"word": "Hours",
+"start": 4.94,
+"end": 5.58
+},
+{
+"id": "l3_old",
+"word": "of",
+"start": 5.58,
+"end": 5.76
+},
+{
+"id": "l3_old",
+"word": "scrolling.",
+"start": 5.76,
+"end": 6.16
+},
+{
+"id": "l4_turn",
+"word": "Not",
+"start": 6.58,
+"end": 7.06
+},
+{
+"id": "l4_turn",
+"word": "anymore.",
+"start": 7.06,
+"end": 7.44
+},
+{
+"id": "l5_name",
+"word": "Meet",
+"start": 8.08,
+"end": 8.42
+},
+{
+"id": "l5_name",
+"word": "Epoch.",
+"start": 8.42,
+"end": 9.06
+},
+{
+"id": "l6_tag",
+"word": "Upload.",
+"start": 9.3,
+"end": 9.95
+},
+{
+"id": "l6_tag",
+"word": "Score.",
+"start": 9.95,
+"end": 10.6
+},
+{
+"id": "l6_tag",
+"word": "Review.",
+"start": 10.6,
+"end": 11.0
+},
+{
+"id": "l7_drop",
+"word": "Drop",
+"start": 11.4,
+"end": 11.84
+},
+{
+"id": "l7_drop",
+"word": "in",
+"start": 11.84,
+"end": 11.98
+},
+{
+"id": "l7_drop",
+"word": "a",
+"start": 11.98,
+"end": 12.1
+},
+{
+"id": "l7_drop",
+"word": "case.",
+"start": 12.1,
+"end": 12.44
+},
+{
+"id": "l7_drop",
+"word": "EEG",
+"start": 12.6,
+"end": 13.05,
+"h": 1
+},
+{
+"id": "l7_drop",
+"word": "video",
+"start": 13.05,
+"end": 13.5,
+"h": 1
+},
+{
+"id": "l7_drop",
+"word": "report",
+"start": 13.5,
+"end": 13.9,
+"h": 1
+},
+{
+"id": "l8_see",
+"word": "See",
+"start": 14.1,
+"end": 14.32
+},
+{
+"id": "l8_see",
+"word": "every",
+"start": 14.32,
+"end": 14.84
+},
+{
+"id": "l8_see",
+"word": "channel.",
+"start": 14.84,
+"end": 15.3
+},
+{
+"id": "l8_see",
+"word": "gaps",
+"start": 15.4,
+"end": 15.8,
+"h": 1
+},
+{
+"id": "l9_score",
+"word": "Score",
+"start": 16.14,
+"end": 16.56
+},
+{
+"id": "l9_score",
+"word": "every",
+"start": 16.56,
+"end": 17.0
+},
+{
+"id": "l9_score",
+"word": "window.",
+"start": 17.0,
+"end": 17.36
+},
+{
+"id": "l9_score",
+"word": "s1",
+"start": 17.4,
+"end": 17.7,
+"h": 1
+},
+{
+"id": "l9_score",
+"word": "s2",
+"start": 17.7,
+"end": 18.0,
+"h": 1
+},
+{
+"id": "l9_score",
+"word": "s3",
+"start": 18.0,
+"end": 18.4,
+"h": 1
+},
+{
+"id": "l10_flag",
+"word": "The",
+"start": 18.4,
+"end": 18.56
+},
+{
+"id": "l10_flag",
+"word": "ones",
+"start": 18.56,
+"end": 18.72
+},
+{
+"id": "l10_flag",
+"word": "worth",
+"start": 18.72,
+"end": 18.88
+},
+{
+"id": "l10_flag",
+"word": "a",
+"start": 18.88,
+"end": 19.04
+},
+{
+"id": "l10_flag",
+"word": "look",
+"start": 19.04,
+"end": 19.32
+},
+{
+"id": "l10_flag",
+"word": "light",
+"start": 19.32,
+"end": 19.48
+},
+{
+"id": "l10_flag",
+"word": "up.",
+"start": 19.48,
+"end": 19.88
+},
+{
+"id": "l11_clock",
+"word": "Watch",
+"start": 20.3,
+"end": 20.58
+},
+{
+"id": "l11_clock",
+"word": "the",
+"start": 20.58,
+"end": 20.76
+},
+{
+"id": "l11_clock",
+"word": "video",
+"start": 20.76,
+"end": 21.04
+},
+{
+"id": "l11_clock",
+"word": "on",
+"start": 21.04,
+"end": 21.3
+},
+{
+"id": "l11_clock",
+"word": "the",
+"start": 21.3,
+"end": 21.44
+},
+{
+"id": "l11_clock",
+"word": "same",
+"start": 21.44,
+"end": 21.76
+},
+{
+"id": "l11_clock",
+"word": "clock.",
+"start": 21.76,
+"end": 22.22
+},
+{
+"id": "l12_jump",
+"word": "Jump",
+"start": 22.8,
+"end": 23.1
+},
+{
+"id": "l12_jump",
+"word": "straight",
+"start": 23.1,
+"end": 23.44
+},
+{
+"id": "l12_jump",
+"word": "to",
+"start": 23.44,
+"end": 23.64
+},
+{
+"id": "l12_jump",
+"word": "the",
+"start": 23.64,
+"end": 23.74
+},
+{
+"id": "l12_jump",
+"word": "moment.",
+"start": 23.74,
+"end": 24.1
+},
+{
+"id": "l13_private",
+"word": "Encrypted",
+"start": 24.7,
+"end": 25.05
+},
+{
+"id": "l13_private",
+"word": "on",
+"start": 25.05,
+"end": 25.2
+},
+{
+"id": "l13_private",
+"word": "arrival.",
+"start": 25.2,
+"end": 25.75
+},
+{
+"id": "l13_private",
+"word": "Yours",
+"start": 25.75,
+"end": 26.05
+},
+{
+"id": "l13_private",
+"word": "alone.",
+"start": 26.05,
+"end": 26.45
+},
+{
+"id": "l14_you",
+"word": "Then",
+"start": 27.0,
+"end": 27.46
+},
+{
+"id": "l14_you",
+"word": "you",
+"start": 27.46,
+"end": 27.68
+},
+{
+"id": "l14_you",
+"word": "decide.",
+"start": 27.68,
+"end": 28.2
+},
+{
+"id": "l15_end",
+"word": "Epoch.",
+"start": 28.82,
+"end": 29.2
+},
+{
+"id": "l15_end",
+"word": "Know",
+"start": 29.42,
+"end": 29.71
+},
+{
+"id": "l15_end",
+"word": "where",
+"start": 29.71,
+"end": 30.0
+},
+{
+"id": "l15_end",
+"word": "to",
+"start": 30.0,
+"end": 30.38
+},
+{
+"id": "l15_end",
+"word": "look.",
+"start": 30.38,
+"end": 30.6
+}
+]

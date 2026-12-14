@@ -1,0 +1,458 @@
+[
+{
+"id": "d1_home",
+"word": "This",
+"start": 0.0,
+"end": 0.36
+},
+{
+"id": "d1_home",
+"word": "is",
+"start": 0.36,
+"end": 0.6
+},
+{
+"id": "d1_home",
+"word": "the",
+"start": 0.6,
+"end": 0.74
+},
+{
+"id": "d1_home",
+"word": "workspace.",
+"start": 0.74,
+"end": 1.16
+},
+{
+"id": "d1_home",
+"word": "Every",
+"start": 1.62,
+"end": 2.28
+},
+{
+"id": "d1_home",
+"word": "case,",
+"start": 2.28,
+"end": 2.66
+},
+{
+"id": "d1_home",
+"word": "every",
+"start": 2.94,
+"end": 3.4
+},
+{
+"id": "d1_home",
+"word": "recording,",
+"start": 3.4,
+"end": 3.96
+},
+{
+"id": "d1_home",
+"word": "in",
+"start": 4.14,
+"end": 4.5
+},
+{
+"id": "d1_home",
+"word": "one",
+"start": 4.5,
+"end": 4.8
+},
+{
+"id": "d1_home",
+"word": "place.",
+"start": 4.8,
+"end": 5.26
+},
+{
+"id": "d2_private",
+"word": "Recordings",
+"start": 5.76,
+"end": 6.48
+},
+{
+"id": "d2_private",
+"word": "stay",
+"start": 6.48,
+"end": 6.72
+},
+{
+"id": "d2_private",
+"word": "encrypted,",
+"start": 6.72,
+"end": 7.28
+},
+{
+"id": "d2_private",
+"word": "and",
+"start": 7.28,
+"end": 7.8
+},
+{
+"id": "d2_private",
+"word": "only",
+"start": 7.8,
+"end": 8.22
+},
+{
+"id": "d2_private",
+"word": "you",
+"start": 8.22,
+"end": 8.56
+},
+{
+"id": "d2_private",
+"word": "can",
+"start": 8.56,
+"end": 8.82
+},
+{
+"id": "d2_private",
+"word": "open",
+"start": 8.82,
+"end": 9.08
+},
+{
+"id": "d2_private",
+"word": "them.",
+"start": 9.08,
+"end": 9.32
+},
+{
+"id": "d3_process",
+"word": "Epoch",
+"start": 10.0,
+"end": 10.32
+},
+{
+"id": "d3_process",
+"word": "checks",
+"start": 10.32,
+"end": 10.66
+},
+{
+"id": "d3_process",
+"word": "the",
+"start": 10.66,
+"end": 10.82
+},
+{
+"id": "d3_process",
+"word": "recording,",
+"start": 10.82,
+"end": 11.3
+},
+{
+"id": "d3_process",
+"word": "then",
+"start": 11.48,
+"end": 11.8
+},
+{
+"id": "d3_process",
+"word": "runs",
+"start": 11.8,
+"end": 12.14
+},
+{
+"id": "d3_process",
+"word": "the",
+"start": 12.14,
+"end": 12.3
+},
+{
+"id": "d3_process",
+"word": "research",
+"start": 12.3,
+"end": 12.62
+},
+{
+"id": "d3_process",
+"word": "model.",
+"start": 12.62,
+"end": 13.06
+},
+{
+"id": "d4_pages",
+"word": "Page",
+"start": 13.34,
+"end": 13.96
+},
+{
+"id": "d4_pages",
+"word": "through",
+"start": 13.96,
+"end": 14.2
+},
+{
+"id": "d4_pages",
+"word": "all",
+"start": 14.2,
+"end": 14.54
+},
+{
+"id": "d4_pages",
+"word": "thirty",
+"start": 14.54,
+"end": 14.96
+},
+{
+"id": "d4_pages",
+"word": "minutes,",
+"start": 14.96,
+"end": 15.36
+},
+{
+"id": "d4_pages",
+"word": "twelve",
+"start": 15.54,
+"end": 15.94
+},
+{
+"id": "d4_pages",
+"word": "seconds",
+"start": 15.94,
+"end": 16.42
+},
+{
+"id": "d4_pages",
+"word": "at",
+"start": 16.42,
+"end": 16.66
+},
+{
+"id": "d4_pages",
+"word": "a",
+"start": 16.66,
+"end": 16.76
+},
+{
+"id": "d4_pages",
+"word": "time.",
+"start": 16.76,
+"end": 17.1
+},
+{
+"id": "d5_flag",
+"word": "Twenty",
+"start": 17.74,
+"end": 18.06
+},
+{
+"id": "d5_flag",
+"word": "windows",
+"start": 18.06,
+"end": 18.5
+},
+{
+"id": "d5_flag",
+"word": "cross",
+"start": 18.5,
+"end": 18.9
+},
+{
+"id": "d5_flag",
+"word": "the",
+"start": 18.9,
+"end": 19.12
+},
+{
+"id": "d5_flag",
+"word": "threshold.",
+"start": 19.12,
+"end": 19.58
+},
+{
+"id": "d5_flag",
+"word": "The",
+"start": 20.2,
+"end": 20.26
+},
+{
+"id": "d5_flag",
+"word": "rest",
+"start": 20.26,
+"end": 20.62
+},
+{
+"id": "d5_flag",
+"word": "stay",
+"start": 20.62,
+"end": 21.12
+},
+{
+"id": "d5_flag",
+"word": "quiet.",
+"start": 21.12,
+"end": 21.58
+},
+{
+"id": "d6_burst",
+"word": "Every",
+"start": 21.98,
+"end": 22.6
+},
+{
+"id": "d6_burst",
+"word": "channel,",
+"start": 22.6,
+"end": 23.0
+},
+{
+"id": "d6_burst",
+"word": "right",
+"start": 23.2,
+"end": 23.6
+},
+{
+"id": "d6_burst",
+"word": "at",
+"start": 23.6,
+"end": 23.82
+},
+{
+"id": "d6_burst",
+"word": "that",
+"start": 23.82,
+"end": 24.12
+},
+{
+"id": "d6_burst",
+"word": "second.",
+"start": 24.12,
+"end": 24.54
+},
+{
+"id": "d7_label",
+"word": "It's",
+"start": 24.54,
+"end": 25.42
+},
+{
+"id": "d7_label",
+"word": "research",
+"start": 25.42,
+"end": 25.84
+},
+{
+"id": "d7_label",
+"word": "output,",
+"start": 25.84,
+"end": 26.32
+},
+{
+"id": "d7_label",
+"word": "not",
+"start": 26.68,
+"end": 26.94
+},
+{
+"id": "d7_label",
+"word": "a",
+"start": 26.94,
+"end": 27.12
+},
+{
+"id": "d7_label",
+"word": "diagnosis.",
+"start": 27.12,
+"end": 27.64
+},
+{
+"id": "d7_label",
+"word": "The",
+"start": 28.14,
+"end": 28.46
+},
+{
+"id": "d7_label",
+"word": "call",
+"start": 28.46,
+"end": 28.82
+},
+{
+"id": "d7_label",
+"word": "is",
+"start": 28.82,
+"end": 29.08
+},
+{
+"id": "d7_label",
+"word": "always",
+"start": 29.08,
+"end": 29.54
+},
+{
+"id": "d7_label",
+"word": "yours.",
+"start": 29.54,
+"end": 29.86
+},
+{
+"id": "d8_cases",
+"word": "Every",
+"start": 30.3,
+"end": 30.88
+},
+{
+"id": "d8_cases",
+"word": "case",
+"start": 30.88,
+"end": 31.18
+},
+{
+"id": "d8_cases",
+"word": "stays",
+"start": 31.18,
+"end": 31.52
+},
+{
+"id": "d8_cases",
+"word": "in",
+"start": 31.52,
+"end": 31.72
+},
+{
+"id": "d8_cases",
+"word": "your",
+"start": 31.72,
+"end": 32.0
+},
+{
+"id": "d8_cases",
+"word": "workspace,",
+"start": 32.0,
+"end": 32.54
+},
+{
+"id": "d8_cases",
+"word": "ready",
+"start": 33.04,
+"end": 33.34
+},
+{
+"id": "d8_cases",
+"word": "when",
+"start": 33.34,
+"end": 33.56
+},
+{
+"id": "d8_cases",
+"word": "you",
+"start": 33.56,
+"end": 33.7
+},
+{
+"id": "d8_cases",
+"word": "come",
+"start": 33.7,
+"end": 33.88
+},
+{
+"id": "d8_cases",
+"word": "back.",
+"start": 33.88,
+"end": 34.08
+}
+]
