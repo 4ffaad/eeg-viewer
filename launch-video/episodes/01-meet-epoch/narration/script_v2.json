@@ -1,0 +1,15 @@
+[
+ {"id": "l1_night",   "text": "One night of brainwaves.",                         "say": "[softly] One night of brainwaves.", "pause": 0.35},
+ {"id": "l2_hours",   "text": "Hours of signal.",                                  "say": "[softly] Hours of signal.", "pause": 0.45},
+ {"id": "l3_moment",  "text": "And somewhere in there is the moment that matters.", "say": "[whispers] And somewhere in there... is the moment that matters.", "pause": 0.7},
+ {"id": "l4_old",     "text": "Finding it meant hours of scrolling.",              "say": "[tired] Finding it meant hours of scrolling.", "pause": 0.4},
+ {"id": "l5_turn",    "text": "Not anymore.",                                      "say": "[confident] Not anymore.", "pause": 0.6},
+ {"id": "l6_name",    "text": "Meet Epoch.",                                       "say": "[excited] Meet Epoch.", "pause": 0.8},
+ {"id": "l7_drop",    "text": "Drop in a case.",                                   "say": "Drop in a case.", "pause": 0.25},
+ {"id": "l8_see",     "text": "See every channel.",                                "say": "See every channel.", "pause": 0.25},
+ {"id": "l9_score",   "text": "Score every window.",                               "say": "Score every window.", "pause": 0.25},
+ {"id": "l10_clock",  "text": "Watch the video on the same clock.",                "say": "Watch the video... on the same clock.", "pause": 0.4},
+ {"id": "l11_jump",   "text": "Jump straight to the moment.",                      "say": "[excited] Jump straight to the moment.", "pause": 0.7},
+ {"id": "l12_you",    "text": "Then you decide.",                                  "say": "[warmly] Then... you decide.", "pause": 0.8},
+ {"id": "l13_end",    "text": "Epoch. Know where to look.",                        "say": "[confident] Epoch. Know where to look.", "pause": 0.0}
+]

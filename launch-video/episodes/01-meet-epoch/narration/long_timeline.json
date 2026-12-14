@@ -1,0 +1,27 @@
+{
+ "S": {
+  "hours": 0,
+  "moment": 63,
+  "scroll": 128,
+  "scroll2": 159,
+  "turn": 214,
+  "meet": 250,
+  "home": 291,
+  "drop": 471,
+  "private": 537,
+  "process": 666,
+  "see": 780,
+  "pages": 846,
+  "score": 981,
+  "flag": 1051,
+  "clock": 1188,
+  "jump": 1266,
+  "burst": 1335,
+  "you": 1434,
+  "label": 1489,
+  "cases": 1671,
+  "end": 1811,
+  "total": 1941
+ },
+ "fps": 30
+}

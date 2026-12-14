@@ -1,0 +1,77 @@
+[
+ {
+  "id": "l1_hours",
+  "text": "Hours of brainwaves.",
+  "say": "[serious] Hours of brainwaves."
+ },
+ {
+  "id": "l2_moment",
+  "text": "One moment that matters.",
+  "say": "One moment that matters."
+ },
+ {
+  "id": "l3_old",
+  "text": "Finding it? Hours of scrolling.",
+  "say": "Finding it? Hours of scrolling."
+ },
+ {
+  "id": "l4_turn",
+  "text": "Not anymore.",
+  "say": "[confident] Not anymore."
+ },
+ {
+  "id": "l5_name",
+  "text": "Meet Epoch.",
+  "say": "[excited] Meet Eepock."
+ },
+ {
+  "id": "l6_tag",
+  "text": "Upload. Score. Review.",
+  "say": "Upload. Score. Review."
+ },
+ {
+  "id": "l7_drop",
+  "text": "Drop in a case: EEG, video, report.",
+  "say": "Drop in a case: E E G, video, report."
+ },
+ {
+  "id": "l8_see",
+  "text": "See every channel, gaps and all.",
+  "say": "See every channel, gaps and all."
+ },
+ {
+  "id": "l9_score",
+  "text": "Every four-second window gets a score.",
+  "say": "Every four-second window gets a score."
+ },
+ {
+  "id": "l10_flag",
+  "text": "The ones worth a look light up.",
+  "say": "The ones worth a look light up."
+ },
+ {
+  "id": "l11_clock",
+  "text": "Watch the video on the same clock.",
+  "say": "Watch the video on the same clock."
+ },
+ {
+  "id": "l12_jump",
+  "text": "Jump straight to the moment.",
+  "say": "Jump straight to the moment!"
+ },
+ {
+  "id": "l13_private",
+  "text": "Encrypted on arrival. Yours alone.",
+  "say": "Encrypted on arrival. Yours alone."
+ },
+ {
+  "id": "l14_you",
+  "text": "Epoch points. You decide.",
+  "say": "[warmly] Eepock points. You decide."
+ },
+ {
+  "id": "l15_end",
+  "text": "Epoch. Know where to look.",
+  "say": "Eepock. Know where to look."
+ }
+]

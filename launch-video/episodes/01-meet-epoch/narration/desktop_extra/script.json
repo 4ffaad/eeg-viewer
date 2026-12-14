@@ -1,0 +1,10 @@
+[
+ {"id": "d1_home", "text": "This is the workspace. Every case, every recording, in one place."},
+ {"id": "d2_private", "text": "Recordings stay encrypted, and only you can open them."},
+ {"id": "d3_process", "text": "Epoch checks the recording, then runs the research model.", "say": "Eepock checks the recording, then runs the research model."},
+ {"id": "d4_pages", "text": "Page through all thirty minutes, twelve seconds at a time."},
+ {"id": "d5_flag", "text": "Twenty windows cross the threshold. The rest stay quiet."},
+ {"id": "d6_burst", "text": "Every channel, right at that second."},
+ {"id": "d7_label", "text": "It's research output, not a diagnosis. The call is always yours."},
+ {"id": "d8_cases", "text": "Every case stays in your workspace, ready when you come back."}
+]
