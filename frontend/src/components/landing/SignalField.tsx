@@ -41,7 +41,32 @@ function makeRows(): Row[] {
 const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-export function SignalField({ className }: { className?: string }) {
+const TONES = {
+  dark: {
+    trace: "140, 192, 255",
+    strong: 0.16,
+    soft: 0.09,
+    window: "227, 179, 65",
+    fill: 0.05,
+    edge: 0.32,
+  },
+  light: {
+    trace: "29, 29, 31",
+    strong: 0.13,
+    soft: 0.06,
+    window: "201, 122, 0",
+    fill: 0.06,
+    edge: 0.5,
+  },
+} as const;
+
+export function SignalField({
+  className,
+  tone = "dark",
+}: {
+  className?: string;
+  tone?: keyof typeof TONES;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -52,6 +77,7 @@ export function SignalField({ className }: { className?: string }) {
       "(prefers-reduced-motion: reduce)",
     ).matches;
     const rows = makeRows();
+    const colors = TONES[tone];
     let width = 0;
     let height = 0;
     let frame = 0;
@@ -79,7 +105,7 @@ export function SignalField({ className }: { className?: string }) {
       context.lineWidth = 1;
       rows.forEach((row, index) => {
         const mid = band * (index + 1);
-        context.strokeStyle = `rgba(140, 192, 255, ${index % 4 === 0 ? 0.16 : 0.09})`;
+        context.strokeStyle = `rgba(${colors.trace}, ${index % 4 === 0 ? colors.strong : colors.soft})`;
         context.beginPath();
         for (let x = 0; x <= width; x += 3) {
           const u = x + offset;
@@ -111,10 +137,10 @@ export function SignalField({ className }: { className?: string }) {
           ? from * strideWidth
           : (from + easeInOut(within) * (to - from)) * strideWidth;
       const x = Math.round(start) + 0.5;
-      context.fillStyle = "rgba(227, 179, 65, 0.05)";
+      context.fillStyle = `rgba(${colors.window}, ${colors.fill})`;
       context.fillRect(x, 0, windowWidth, height);
       context.setLineDash([5, 5]);
-      context.strokeStyle = "rgba(227, 179, 65, 0.32)";
+      context.strokeStyle = `rgba(${colors.window}, ${colors.edge})`;
       context.strokeRect(x, 0.5, windowWidth, height - 1);
       context.setLineDash([]);
 
@@ -144,7 +170,7 @@ export function SignalField({ className }: { className?: string }) {
       observer.disconnect();
       window.removeEventListener("resize", onResize);
     };
-  }, []);
+  }, [tone]);
 
   return <canvas ref={canvasRef} className={className} aria-hidden />;
 }
