@@ -3,10 +3,18 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+
 from threading import BoundedSemaphore
 
+from fastapi import BackgroundTasks
+
 from backend.app.services.processing_service import process_session
+
+
+class ProcessingUnavailable(RuntimeError):
+    """No background analysis slot is available."""
 
 
 class ProcessingCapacity:
@@ -27,6 +35,26 @@ class ProcessingCapacity:
         """Release a previously reserved slot after setup failure."""
 
         self._semaphore.release()
+
+    @contextmanager
+    def submission(self, background_tasks: BackgroundTasks) -> Iterator[Callable[[str], None]]:
+        """Release admission on every exit unless its background task was registered."""
+        if not self.reserve():
+            raise ProcessingUnavailable("The analysis service is at capacity. Try again later.")
+        handed_off = False
+
+        def handoff(session_id: str) -> None:
+            nonlocal handed_off
+            if handed_off:
+                raise RuntimeError("Analysis was already handed off.")
+            background_tasks.add_task(self.run_reserved, session_id)
+            handed_off = True
+
+        try:
+            yield handoff
+        finally:
+            if not handed_off:
+                self.release()
 
     def run_reserved(self, session_id: str) -> None:
         """Process one reserved session and always release its slot."""

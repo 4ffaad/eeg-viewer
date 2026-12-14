@@ -51,6 +51,23 @@ export interface SignalPreview {
   flaggedIntervals: TimeInterval[];
 }
 
+export interface SignalOverview {
+  state: "not_prepared" | "preparing" | "ready" | "failed";
+  overview: {
+    duration_seconds: number;
+    buckets: Array<{ start_seconds: number; end_seconds: number }>;
+    channels: Array<{
+      label: string;
+      min: Array<number | null>;
+      max: Array<number | null>;
+    }>;
+    segments: Array<{
+      source_start_seconds: number;
+      source_end_seconds: number;
+    }>;
+  } | null;
+}
+
 export interface TimeInterval {
   startSeconds: number;
   endSeconds: number;

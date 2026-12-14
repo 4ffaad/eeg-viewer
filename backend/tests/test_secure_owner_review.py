@@ -69,6 +69,7 @@ class SecureOwnerReviewTests(unittest.TestCase):
         self.addCleanup(self.client.close)
         for target, value in (("backend.app.api.recordings.SessionStorage", self.storage),
                               ("backend.app.api.sessions.SessionStorage", self.storage),
+                              ("backend.app.services.submission_service.SessionStorage", self.storage),
                               ("backend.app.api.video_detection.VideoStorage", self.video)):
             mocked = patch(target, return_value=value)
             mocked.start()

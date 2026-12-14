@@ -7,7 +7,7 @@ import secrets
 from collections import defaultdict
 from typing import Any, cast
 
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, or_, update
 from sqlmodel import Session, select
 
 from backend.app.database.models.auth import User
@@ -41,6 +41,9 @@ def lock_owner_case_mutations(db: Session, owner_user_id: int | None) -> None:
 
     if owner_user_id is None:
         return
+    if db.get_bind().dialect.name == "sqlite":
+        # SQLite ignores FOR UPDATE; reserve its writer before inspecting files or state.
+        db.exec(update(User).where(User.id == owner_user_id).values(id=User.id))
     user = db.exec(
         select(User)
         .where(User.id == owner_user_id)

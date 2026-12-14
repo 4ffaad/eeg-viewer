@@ -19,6 +19,7 @@ import type {
   PrivacyMethod,
   ResearchAttribution,
   SignalPreview,
+  SignalOverview,
   UploadDraft,
 } from "./types";
 
@@ -1365,6 +1366,29 @@ export async function getResult(
       (item) => !item.is_clinical,
     ),
   };
+}
+
+export async function getSignalOverview(
+  recordId: string,
+  signal?: AbortSignal,
+): Promise<SignalOverview> {
+  if (USE_STUB) return { state: "ready", overview: null };
+  return getJson<SignalOverview>(
+    `/api/recordings/${encodeURIComponent(recordId)}/signal/overview`,
+    signal,
+  );
+}
+
+export async function prepareSignalOverview(
+  recordId: string,
+  signal?: AbortSignal,
+): Promise<SignalOverview> {
+  if (USE_STUB) return { state: "ready", overview: null };
+  return postJson<SignalOverview>(
+    `/api/recordings/${encodeURIComponent(recordId)}/signal/prepare`,
+    {},
+    signal,
+  );
 }
 
 export async function getSignalPreview(

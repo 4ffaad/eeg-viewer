@@ -506,6 +506,7 @@ def public_record(
 
     payload = {
         "record_id": record.record_id,
+        "waveform_state": getattr(record, "waveform_state", "not_prepared"),
         "sequence_index": record.sequence_index,
         "status": record.status.value,
         # Client filenames may contain patient identifiers. Expose only a
@@ -729,6 +730,11 @@ def delete_session(db: Session, storage: SessionStorage, session: EEGSession) ->
     if session.owner_user_id is not None:
         lock_owner_case_mutations(db, session.owner_user_id)
         delete_case_profile = not _has_other_case_work(db, session, case_id)
+    if db.exec(select(EEGRecording.id).where(
+        EEGRecording.session_db_id == session.id,
+        EEGRecording.waveform_state == "preparing",
+    )).first() is not None:
+        raise ValueError("Wait until waveform preparation finishes before deleting this session.")
     storage.delete_session(session.session_id)
     try:
         if delete_case_profile and session.owner_user_id is not None:

@@ -14,7 +14,6 @@ from backend.app.database.db import get_session
 from backend.app.database.models.auth import User
 from backend.app.api.upload_contracts import binary_upload_openapi
 from backend.app.database.repository import (
-    get_session_by_upload_draft_id,
     get_upload_draft,
 )
 from backend.app.database.models.eeg import utc_now
@@ -23,11 +22,11 @@ from backend.app.services.session_service import (
     create_upload_draft,
     DRAFT_UPLOAD_LOCK,
     DRAFT_LIFECYCLE_LOCK,
-    finalize_upload_draft,
 )
 from backend.app.services.storage_service import SessionStorage, StorageError
 from backend.app.services.demo_quota import StorageQuotaExceeded
-from backend.app.services.processing_capacity import processing_capacity
+from backend.app.services.processing_capacity import ProcessingUnavailable
+from backend.app.services.submission_service import submit_draft
 from backend.app.privacy.methods import (
     SIGNAL_OBFUSCATION,
     canonical_privacy_profile,
@@ -168,52 +167,22 @@ def finalize_staged_upload(
             status_code=400,
             detail="Signal obfuscation is unavailable for new patient analyses.",
         )
-    owner_user_id = current_user.id
-    existing_session = get_session_by_upload_draft_id(
-        db,
-        draft_id,
-        owner_user_id,
-    )
-    if existing_session is not None:
-        return {
-            "session_id": existing_session.session_id,
-            "case_id": existing_session.case_id,
-            "status": existing_session.status.value,
-        }
-    if not processing_capacity.reserve():
-        raise HTTPException(status_code=503, detail="The analysis service is at capacity. Try again later.")
-
-    handed_off = False
     try:
-        storage = SessionStorage()
-        cleanup_expired_drafts(db, storage)
-        try:
-            finalization = finalize_upload_draft(
-                db,
-                storage,
-                draft_id,
-                privacy_profile,
-                owner_user_id=owner_user_id,
-                case_id=case_id,
-            )
-        except CaseReferenceError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        except StorageQuotaExceeded as exc:
-            raise HTTPException(status_code=413, detail=str(exc)) from exc
-        except StorageError as exc:
-            raise HTTPException(status_code=503, detail="Private EEG storage is temporarily unavailable.") from exc
-        except ValueError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        session = finalization.session
-        if finalization.created:
-            background_tasks.add_task(processing_capacity.run_reserved, session.session_id)
-            handed_off = True
-        return {"session_id": session.session_id, "case_id": session.case_id, "status": session.status.value}
+        session = submit_draft(
+            db, draft_id, privacy_profile, background_tasks,
+            owner_user_id=current_user.id, case_id=case_id,
+        )
+    except ProcessingUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except CaseReferenceError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except StorageQuotaExceeded as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
     except StorageError as exc:
         raise HTTPException(status_code=503, detail="Private EEG storage is temporarily unavailable.") from exc
-    finally:
-        if not handed_off:
-            processing_capacity.release()
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"session_id": session.session_id, "case_id": session.case_id, "status": session.status.value}
 
 
 @router.delete("/drafts/{draft_id}", status_code=status.HTTP_204_NO_CONTENT)

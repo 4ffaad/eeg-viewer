@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from pathlib import Path
 from fastapi import BackgroundTasks, APIRouter, Depends, HTTPException, Request, Response, status
 from sqlmodel import Session
@@ -18,13 +17,13 @@ from backend.app.database.db import get_session
 from backend.app.database.models.auth import User
 from backend.app.api.upload_contracts import binary_upload_openapi
 from backend.app.services.session_service import (
-    create_session,
     get_session_or_none,
     public_session,
     public_session_list,
     delete_session,
 )
-from backend.app.services.processing_capacity import processing_capacity
+from backend.app.services.processing_capacity import ProcessingUnavailable
+from backend.app.services.submission_service import submit_archive
 from backend.app.services.storage_service import SessionStorage, StorageError
 from backend.app.services.demo_quota import StorageQuotaExceeded
 from backend.app.services.case_service import CaseReferenceError
@@ -97,36 +96,20 @@ async def upload_session(
         )
     except UnsupportedRawUpload as exc:
         raise HTTPException(status_code=415, detail=str(exc)) from exc
-    if not processing_capacity.reserve():
-        await archive.close()
-        raise HTTPException(status_code=503, detail="The analysis service is at capacity. Try again later.")
-
     try:
-        create_kwargs = {}
-        if (current_owner_id := current_user.id) is not None:
-            create_kwargs["owner_user_id"] = current_owner_id
-        if case_id:
-            create_kwargs["case_id"] = case_id
-        session = await create_session(db, SessionStorage(), archive, privacy_profile, **create_kwargs)
-    except asyncio.CancelledError:
-        processing_capacity.release()
-        raise
+        session = await submit_archive(
+            db, archive, privacy_profile, background_tasks,
+            owner_user_id=current_user.id, case_id=case_id,
+        )
+    except ProcessingUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except CaseReferenceError as exc:
-        processing_capacity.release()
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except StorageQuotaExceeded as exc:
-        processing_capacity.release()
         raise HTTPException(status_code=413, detail=str(exc)) from exc
     except StorageError as exc:
-        processing_capacity.release()
         raise HTTPException(status_code=503, detail="Private EEG storage is temporarily unavailable.") from exc
-    except Exception:
-        processing_capacity.release()
-        raise
-    finally:
-        await archive.close()
 
-    background_tasks.add_task(processing_capacity.run_reserved, session.session_id)
     payload = {
         "session_id": session.session_id,
         "status": session.status.value,

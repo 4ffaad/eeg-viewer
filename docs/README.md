@@ -10,6 +10,7 @@ Read the [project handover](backend-handover.md) to start the demo, understand w
 | --- | --- |
 | Set up, run or troubleshoot the app | [Setup](setup.md) |
 | Understand authentication, encryption and data paths | [Architecture and security](architecture.md) |
+| Test APIs in Postman and plan performance checks | [Free API testing and performance](api-testing-and-performance.md) |
 | Change EEG processing or inspect the waveform | [Backend guide](backend.md) · [EEG/VEEG walkthrough](inference-walkthrough.md) |
 | Change a screen or browser workflow | [Frontend guide](frontend.md) |
 | Run or debug standalone VSViG | [Video runbook](video-detection.md) |

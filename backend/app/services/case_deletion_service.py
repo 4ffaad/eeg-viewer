@@ -6,7 +6,7 @@ from sqlalchemy import and_, delete, or_
 from sqlmodel import Session, select
 
 from backend.app.database.models.clinical_access_event import ClinicalAccessEvent
-from backend.app.database.models.eeg import AnalysisStatus, EEGSession
+from backend.app.database.models.eeg import AnalysisStatus, EEGRecording, EEGSession
 from backend.app.database.models.video import VideoPrivacyJob, VideoPrivacyStatus
 from backend.app.database.models.video_detection import VideoDetectionJob
 from backend.app.database.repository import delete_sessions_data
@@ -118,6 +118,12 @@ def delete_case(
     )
     if not sessions and not detection_jobs and not privacy_jobs:
         raise CaseDeletionNotFound
+
+    if sessions and db.exec(select(EEGRecording.id).where(
+        EEGRecording.session_db_id.in_([item.id for item in sessions]),
+        EEGRecording.waveform_state == "preparing",
+    )).first() is not None:
+        raise CaseDeletionInProgress
 
     if (
         any(session.status in _ACTIVE_EEG_STATUSES for session in sessions)

@@ -32,6 +32,50 @@ class ProcessingCapacityTests(unittest.TestCase):
             capacity.run_reserved("SES-FAIL")
         self.assertTrue(capacity.reserve())
 
+    def test_submission_releases_capacity_when_handoff_registration_fails(self) -> None:
+        capacity = ProcessingCapacity(1, processor=lambda _: None)
+        tasks = MagicMock()
+        tasks.add_task.side_effect = RuntimeError("registration failed")
+        with self.assertRaisesRegex(RuntimeError, "registration failed"):
+            with capacity.submission(tasks) as handoff:
+                handoff("SES-ONE")
+        self.assertTrue(capacity.reserve())
+        capacity.release()
+
+    def test_submission_handoff_retains_slot_until_background_completion(self) -> None:
+        import asyncio
+
+        processed = []
+        capacity = ProcessingCapacity(1, processor=processed.append)
+        tasks = BackgroundTasks()
+        with capacity.submission(tasks) as handoff:
+            handoff("SES-ONE")
+        self.assertFalse(capacity.reserve())
+        asyncio.run(tasks())
+        self.assertEqual(processed, ["SES-ONE"])
+        self.assertTrue(capacity.reserve())
+        capacity.release()
+
+    def test_cancelled_archive_submission_closes_upload_and_releases_slot(self) -> None:
+        import asyncio
+        from unittest.mock import AsyncMock
+        from backend.app.services.submission_service import submit_archive
+
+        capacity = ProcessingCapacity(1, processor=lambda _: None)
+        archive = SimpleNamespace(close=AsyncMock())
+        tasks = BackgroundTasks()
+        with (
+            patch("backend.app.services.submission_service.processing_capacity", capacity),
+            patch("backend.app.services.submission_service.SessionStorage"),
+            patch("backend.app.services.submission_service.create_session", new=AsyncMock(side_effect=asyncio.CancelledError())),
+        ):
+            with self.assertRaises(asyncio.CancelledError):
+                asyncio.run(submit_archive(MagicMock(), archive, "metadata-scrub", tasks))
+        archive.close.assert_awaited_once()
+        self.assertEqual(tasks.tasks, [])
+        self.assertTrue(capacity.reserve())
+        capacity.release()
+
     def test_upload_is_rejected_before_session_creation_when_capacity_is_full(self) -> None:
         from backend.app.api.sessions import upload_session
         from starlette.requests import Request
@@ -54,12 +98,12 @@ class ProcessingCapacityTests(unittest.TestCase):
         )
 
         with (
-            patch("backend.app.api.sessions.processing_capacity.reserve", return_value=False),
-            patch("backend.app.api.sessions.create_session") as create_session,
+            patch("backend.app.services.submission_service.processing_capacity.reserve", return_value=False),
+            patch("backend.app.services.submission_service.create_session") as create_session,
         ):
             with self.assertRaises(HTTPException) as raised:
                 import asyncio
-                asyncio.run(upload_session(BackgroundTasks(), request))
+                asyncio.run(upload_session(BackgroundTasks(), request, current_user=SimpleNamespace(id=1)))
 
         self.assertEqual(raised.exception.status_code, 503)
         create_session.assert_not_called()
@@ -70,12 +114,12 @@ class ProcessingCapacityTests(unittest.TestCase):
         from backend.app.services.storage_service import StorageError
 
         with (
-            patch("backend.app.api.uploads.get_session_by_upload_draft_id", return_value=None),
-            patch("backend.app.api.uploads.processing_capacity.reserve", return_value=True),
-            patch("backend.app.api.uploads.processing_capacity.release") as release,
-            patch("backend.app.api.uploads.SessionStorage"),
+            patch("backend.app.services.submission_service.get_session_by_upload_draft_id", return_value=None),
+            patch("backend.app.services.submission_service.processing_capacity.reserve", return_value=True),
+            patch("backend.app.services.submission_service.processing_capacity.release") as release,
+            patch("backend.app.services.submission_service.SessionStorage"),
             patch(
-                "backend.app.api.uploads.cleanup_expired_drafts",
+                "backend.app.services.submission_service.cleanup_expired_drafts",
                 side_effect=StorageError("cleanup failed at /private/sessions/SES-1"),
             ),
         ):
@@ -92,8 +136,8 @@ class ProcessingCapacityTests(unittest.TestCase):
         from backend.app.api.uploads import finalize_staged_upload
 
         with (
-            patch("backend.app.api.uploads.processing_capacity.reserve") as reserve,
-            patch("backend.app.api.uploads.SessionStorage") as storage,
+            patch("backend.app.services.submission_service.processing_capacity.reserve") as reserve,
+            patch("backend.app.services.submission_service.SessionStorage") as storage,
         ):
             with self.assertRaises(HTTPException) as raised:
                 finalize_staged_upload(
@@ -114,13 +158,13 @@ class ProcessingCapacityTests(unittest.TestCase):
         from backend.app.services.storage_service import StorageError
 
         with (
-            patch("backend.app.api.uploads.get_session_by_upload_draft_id", return_value=None),
-            patch("backend.app.api.uploads.processing_capacity.reserve", return_value=True),
-            patch("backend.app.api.uploads.processing_capacity.release") as release,
-            patch("backend.app.api.uploads.SessionStorage"),
-            patch("backend.app.api.uploads.cleanup_expired_drafts"),
+            patch("backend.app.services.submission_service.get_session_by_upload_draft_id", return_value=None),
+            patch("backend.app.services.submission_service.processing_capacity.reserve", return_value=True),
+            patch("backend.app.services.submission_service.processing_capacity.release") as release,
+            patch("backend.app.services.submission_service.SessionStorage"),
+            patch("backend.app.services.submission_service.cleanup_expired_drafts"),
             patch(
-                "backend.app.api.uploads.finalize_upload_draft",
+                "backend.app.services.submission_service.finalize_upload_draft",
                 side_effect=StorageError("storage unavailable"),
             ),
         ):
@@ -145,10 +189,10 @@ class ProcessingCapacityTests(unittest.TestCase):
         tasks = BackgroundTasks()
         with (
             patch(
-                "backend.app.api.uploads.get_session_by_upload_draft_id",
+                "backend.app.services.submission_service.get_session_by_upload_draft_id",
                 return_value=session,
             ),
-            patch("backend.app.api.uploads.processing_capacity.reserve") as reserve,
+            patch("backend.app.services.submission_service.processing_capacity.reserve") as reserve,
         ):
             response = finalize_staged_upload(
                 "UPL-REPLAY",
@@ -176,15 +220,15 @@ class ProcessingCapacityTests(unittest.TestCase):
         tasks = BackgroundTasks()
         with (
             patch(
-                "backend.app.api.uploads.get_session_by_upload_draft_id",
+                "backend.app.services.submission_service.get_session_by_upload_draft_id",
                 return_value=None,
             ),
-            patch("backend.app.api.uploads.processing_capacity.reserve", return_value=True),
-            patch("backend.app.api.uploads.processing_capacity.release") as release,
-            patch("backend.app.api.uploads.SessionStorage"),
-            patch("backend.app.api.uploads.cleanup_expired_drafts"),
+            patch("backend.app.services.submission_service.processing_capacity.reserve", return_value=True),
+            patch("backend.app.services.submission_service.processing_capacity.release") as release,
+            patch("backend.app.services.submission_service.SessionStorage"),
+            patch("backend.app.services.submission_service.cleanup_expired_drafts"),
             patch(
-                "backend.app.api.uploads.finalize_upload_draft",
+                "backend.app.services.submission_service.finalize_upload_draft",
                 return_value=DraftFinalizationResult(session, created=False),
             ),
         ):

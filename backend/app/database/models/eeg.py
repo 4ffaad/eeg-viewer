@@ -132,6 +132,8 @@ class EEGRecording(SQLModel, table=True):
     deidentified_path: str | None = None
     original_artifact_path: str | None = None
     retained_artifact_path: str | None = None
+    waveform_state: str = Field(default="not_prepared", max_length=24)
+    waveform_manifest_path: str | None = None
     preprocessed_path: str | None = None
     duration_seconds: float | None = None
     sampling_rate: int | None = None
