@@ -1,0 +1,360 @@
+{
+  "title": "MDS01 Final System Architecture",
+  "direction": "LR",
+  "page_width": 1910,
+  "page_height": 1060,
+  "auto_icons": false,
+  "nodes": [
+    {
+      "id": "docker-compose-boundary",
+      "label": "DOCKER COMPOSE RUNTIME<br><font style=\"font-size:12px\">FastAPI \u00b7 PostgreSQL \u00b7 private storage and model-asset volumes</font>",
+      "type": "service",
+      "x": 420,
+      "y": 120,
+      "width": 1480,
+      "height": 890,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#0f766e;strokeWidth=2;align=left;verticalAlign=top;fontSize=15;fontStyle=1;fontColor=#0f766e;spacing=12;"
+    },
+    {
+      "id": "title",
+      "label": "MDS01 SYSTEM ARCHITECTURE",
+      "type": "text",
+      "x": 575,
+      "y": 18,
+      "width": 750,
+      "height": 45,
+      "style": "text;html=1;align=center;verticalAlign=middle;fontSize=25;fontStyle=1;fontColor=#1f2937;"
+    },
+    {
+      "id": "subtitle",
+      "label": "Next.js runs locally via Node.js \u00b7 Docker Compose hosts FastAPI, PostgreSQL, and protected storage",
+      "type": "text",
+      "x": 455,
+      "y": 63,
+      "width": 1000,
+      "height": 34,
+      "style": "text;html=1;align=center;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1f2937;"
+    },
+    {
+      "id": "user",
+      "label": "<b>Neurologist</b><br>or nurse",
+      "type": "actor",
+      "x": 30,
+      "y": 485,
+      "width": 105,
+      "height": 82,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#64748b;strokeWidth=1.5;fontSize=15;fontColor=#1f2937;"
+    },
+    {
+      "id": "web",
+      "label": "<b>Next.js review UI</b><br><font style=\"font-size:12px\">Local Node.js process<br>EEG waveform \u00b7 case review<br>optional video popup</font>",
+      "type": "service",
+      "x": 185,
+      "y": 470,
+      "width": 200,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=1.5;fontSize=16;fontColor=#1f2937;"
+    },
+    {
+      "id": "api",
+      "label": "<b>FastAPI backend</b><br><font style=\"font-size:12px\">Authentication \u00b7 owner checks<br>workflow APIs</font>",
+      "type": "service",
+      "x": 445,
+      "y": 465,
+      "width": 220,
+      "height": 122,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#475569;strokeWidth=1.5;fontSize=16;fontColor=#1f2937;"
+    },
+    {
+      "id": "eeg_service",
+      "label": "<b>EEG processing</b><br><font style=\"font-size:12px\">validate \u00b7 de-identify model copy<br>preprocess to fixed contract</font>",
+      "type": "service",
+      "x": 735,
+      "y": 215,
+      "width": 220,
+      "height": 92,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=1.5;fontSize=15;fontColor=#1f2937;"
+    },
+    {
+      "id": "h5",
+      "label": "<b>H5 EEG model</b><br><font style=\"font-size:12px\">timestamped window scores</font>",
+      "type": "process",
+      "x": 1020,
+      "y": 215,
+      "width": 220,
+      "height": 92,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=1.5;fontSize=15;fontColor=#1f2937;"
+    },
+    {
+      "id": "veeg_service",
+      "label": "<b>Combined VEEG review</b><br><font style=\"font-size:12px\">clock metadata \u00b7 unique match<br>no pose / video AI</font>",
+      "type": "service",
+      "x": 735,
+      "y": 470,
+      "width": 220,
+      "height": 92,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;strokeWidth=1.5;fontSize=15;fontColor=#1f2937;"
+    },
+    {
+      "id": "veeg_player",
+      "label": "<b>Optional synchronized popup</b><br><font style=\"font-size:12px\">owner opens \u00b7 EEG source clock</font>",
+      "type": "process",
+      "x": 1020,
+      "y": 470,
+      "width": 220,
+      "height": 92,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;strokeWidth=1.5;fontSize=15;fontColor=#1f2937;"
+    },
+    {
+      "id": "video_service",
+      "label": "<b>Standalone video workflow</b><br><font style=\"font-size:12px\">pose gate \u00b7 OpenPose tracks<br>model-ready RGB patches</font>",
+      "type": "service",
+      "x": 735,
+      "y": 725,
+      "width": 220,
+      "height": 92,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ea580c;strokeWidth=1.5;fontSize=15;fontColor=#1f2937;"
+    },
+    {
+      "id": "vsvig",
+      "label": "<b>VSViG</b><br><font style=\"font-size:12px\">separate research inference</font>",
+      "type": "process",
+      "x": 1020,
+      "y": 725,
+      "width": 160,
+      "height": 92,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ea580c;strokeWidth=1.5;fontSize=15;fontColor=#1f2937;"
+    },
+    {
+      "id": "gradcam",
+      "label": "<b>Grad-CAM evidence</b><br><font style=\"font-size:12px\">when supported by the output</font>",
+      "type": "process",
+      "x": 1220,
+      "y": 725,
+      "width": 195,
+      "height": 92,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ea580c;strokeWidth=1.5;fontSize=15;fontColor=#1f2937;"
+    },
+    {
+      "id": "data_access",
+      "label": "<b>Owner-scoped data access</b><br><font style=\"font-size:12px\">repositories \u00b7 protected reads</font>",
+      "type": "service",
+      "x": 1460,
+      "y": 470,
+      "width": 175,
+      "height": 110,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#475569;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "postgres",
+      "label": "<b>PostgreSQL</b><br><font style=\"font-size:12px\">case metadata \u00b7 job state<br>EEG scores \u00b7 selected encrypted<br>VSViG result payloads</font>",
+      "type": "database",
+      "x": 1680,
+      "y": 355,
+      "width": 190,
+      "height": 128,
+      "style": "shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#ffffff;strokeColor=#475569;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "files",
+      "label": "<b>Private file storage</b><br><font style=\"font-size:12px\">AES-GCM encrypted<br>EEG and video binaries</font>",
+      "type": "service",
+      "x": 1680,
+      "y": 560,
+      "width": 190,
+      "height": 118,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "security",
+      "label": "SECURITY THROUGHOUT THE BACKEND<br><font style=\"font-size:13px\">AES-256-GCM protects retained files \u00b7 key is held by backend runtime, separate from PostgreSQL<br>Owner authorization on protected reads \u00b7 temporary decryption only for processing/playback \u00b7 private, no-store responses \u00b7 plaintext cleanup</font>",
+      "type": "service",
+      "x": 445,
+      "y": 900,
+      "width": 1425,
+      "height": 105,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#16a34a;strokeWidth=1.5;fontSize=15;fontColor=#1f2937;"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-user-web",
+      "source": "user",
+      "target": "web"
+    },
+    {
+      "id": "e-web-api",
+      "source": "web",
+      "target": "api"
+    },
+    {
+      "id": "e-api-eeg",
+      "source": "api",
+      "target": "eeg_service",
+      "points": [
+        {
+          "x": 700,
+          "y": 526
+        },
+        {
+          "x": 700,
+          "y": 261
+        }
+      ]
+    },
+    {
+      "id": "e-api-veeg",
+      "source": "api",
+      "target": "veeg_service",
+      "points": [
+        {
+          "x": 700,
+          "y": 526
+        }
+      ]
+    },
+    {
+      "id": "e-api-video",
+      "source": "api",
+      "target": "video_service",
+      "points": [
+        {
+          "x": 700,
+          "y": 526
+        },
+        {
+          "x": 700,
+          "y": 771
+        }
+      ]
+    },
+    {
+      "id": "e-eeg-h5",
+      "source": "eeg_service",
+      "target": "h5"
+    },
+    {
+      "id": "e-h5-data",
+      "source": "h5",
+      "target": "data_access",
+      "points": [
+        {
+          "x": 1350,
+          "y": 261
+        },
+        {
+          "x": 1350,
+          "y": 525
+        }
+      ],
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"
+    },
+    {
+      "id": "e-veeg-player",
+      "source": "veeg_service",
+      "target": "veeg_player"
+    },
+    {
+      "id": "e-veeg-data",
+      "source": "veeg_player",
+      "target": "data_access"
+    },
+    {
+      "id": "e-video-vsvig",
+      "source": "video_service",
+      "target": "vsvig"
+    },
+    {
+      "id": "e-vsvig-gradcam",
+      "source": "vsvig",
+      "target": "gradcam"
+    },
+    {
+      "id": "e-gradcam-data",
+      "source": "gradcam",
+      "target": "data_access",
+      "points": [
+        {
+          "x": 1435,
+          "y": 771
+        },
+        {
+          "x": 1435,
+          "y": 525
+        }
+      ],
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"
+    },
+    {
+      "id": "e-data-db",
+      "source": "data_access",
+      "target": "postgres",
+      "points": [
+        {
+          "x": 1655,
+          "y": 525
+        },
+        {
+          "x": 1655,
+          "y": 419
+        }
+      ],
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"
+    },
+    {
+      "id": "e-data-files",
+      "source": "data_access",
+      "target": "files",
+      "points": [
+        {
+          "x": 1655,
+          "y": 525
+        },
+        {
+          "x": 1655,
+          "y": 619
+        }
+      ],
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748b;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;"
+    }
+  ],
+  "groups": [
+    {
+      "id": "g-eeg",
+      "label": "1 \u00b7 EEG ANALYSIS + REVIEW",
+      "members": [
+        "eeg_service",
+        "h5"
+      ],
+      "style": "swimlane;html=1;startSize=28;rounded=1;collapsible=0;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=1.5;fontColor=#2563eb;fontStyle=1;fontSize=14;"
+    },
+    {
+      "id": "g-veeg",
+      "label": "2 \u00b7 COMBINED VEEG PLAYBACK \u00b7 NO VIDEO INFERENCE",
+      "members": [
+        "veeg_service",
+        "veeg_player"
+      ],
+      "style": "swimlane;html=1;startSize=28;rounded=1;collapsible=0;fillColor=#faf5ff;strokeColor=#9333ea;strokeWidth=1.5;fontColor=#9333ea;fontStyle=1;fontSize=14;"
+    },
+    {
+      "id": "g-video",
+      "label": "3 \u00b7 STANDALONE VIDEO-ONLY VSViG EXPERIMENT",
+      "members": [
+        "video_service",
+        "vsvig",
+        "gradcam"
+      ],
+      "style": "swimlane;html=1;startSize=28;rounded=1;collapsible=0;fillColor=#fff7ed;strokeColor=#ea580c;strokeWidth=1.5;fontColor=#ea580c;fontStyle=1;fontSize=14;"
+    },
+    {
+      "id": "g-data",
+      "label": "PROTECTED DATA STORES",
+      "members": [
+        "postgres",
+        "files"
+      ],
+      "style": "swimlane;html=1;startSize=28;rounded=1;collapsible=0;fillColor=#f8fafc;strokeColor=#475569;strokeWidth=1.5;fontColor=#475569;fontStyle=1;fontSize=14;"
+    }
+  ]
+}

@@ -1,0 +1,337 @@
+{
+  "title": "MDS01 Implemented Data and Security Workflows",
+  "direction": "LR",
+  "page_width": 1880,
+  "page_height": 1050,
+  "auto_icons": false,
+  "nodes": [
+    {
+      "id": "title",
+      "label": "IMPLEMENTED DATA AND SECURITY WORKFLOWS",
+      "type": "text",
+      "x": 460,
+      "y": 18,
+      "width": 960,
+      "height": 44,
+      "style": "text;html=1;align=center;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#1f2937;"
+    },
+    {
+      "id": "subtitle",
+      "label": "Three separate paths \u00b7 the combined VEEG viewer does not run video inference",
+      "type": "text",
+      "x": 460,
+      "y": 62,
+      "width": 960,
+      "height": 34,
+      "style": "text;html=1;align=center;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1f2937;"
+    },
+    {
+      "id": "eeg1",
+      "label": "<b>1 \u00b7 EEG archive upload</b><br>Case-scoped request",
+      "type": "process",
+      "x": 35,
+      "y": 165,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "eeg2",
+      "label": "<b>2 \u00b7 Encrypt retained source</b><br>AES-256-GCM \u00b7 private storage",
+      "type": "process",
+      "x": 345,
+      "y": 165,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "eeg3",
+      "label": "<b>3 \u00b7 Validate and prepare</b><br>Temporary decrypt; de-identify model copy",
+      "type": "process",
+      "x": 655,
+      "y": 165,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "eeg4",
+      "label": "<b>4 \u00b7 Preprocess for H5</b><br>256 Hz \u00b7 exact 18 channels<br>4 s windows \u00b7 2 s stride",
+      "type": "process",
+      "x": 965,
+      "y": 165,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "eeg5",
+      "label": "<b>5 \u00b7 H5 inference</b><br>float32 input: (N, 1024, 18)<br>timestamped research scores",
+      "type": "process",
+      "x": 1275,
+      "y": 165,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "eeg6",
+      "label": "<b>6 \u00b7 Store and review</b><br>Scores in PostgreSQL; waveform stays encrypted<br>Owner-only 12 s signal pages",
+      "type": "process",
+      "x": 1585,
+      "y": 165,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "veeg1",
+      "label": "<b>1 \u00b7 Combined EEG + video upload</b><br>Reference clips attach to case",
+      "type": "process",
+      "x": 35,
+      "y": 425,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "veeg2",
+      "label": "<b>2 \u00b7 Encrypt video original</b><br>AES-GCM file storage outside PostgreSQL",
+      "type": "process",
+      "x": 345,
+      "y": 425,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "veeg3",
+      "label": "<b>3 \u00b7 Background metadata probe</b><br>Clock and format only \u00b7 no video AI",
+      "type": "process",
+      "x": 655,
+      "y": 425,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "veeg4",
+      "label": "<b>4 \u00b7 Resolve synchronization</b><br>Pair only on a unique metadata match",
+      "type": "process",
+      "x": 965,
+      "y": 425,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "veeg5",
+      "label": "<b>5 \u00b7 Owner opens optional popup</b><br>Authorize each protected playback read",
+      "type": "process",
+      "x": 1275,
+      "y": 425,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "veeg6",
+      "label": "<b>6 \u00b7 Play on EEG source clock</b><br>Encrypted ranges; convert only on open<br>Unmatched intervals remain visible",
+      "type": "process",
+      "x": 1585,
+      "y": 425,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "video1",
+      "label": "<b>1 \u00b7 Video-only upload</b><br>Separate experimental analysis job",
+      "type": "process",
+      "x": 35,
+      "y": 685,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ea580c;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "video2",
+      "label": "<b>2 \u00b7 Retain encrypted original</b><br>Temporary worker plaintext only",
+      "type": "process",
+      "x": 345,
+      "y": 685,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "video3",
+      "label": "<b>3 \u00b7 Pose readiness gate</b><br>Reject unsupported windows; never invent joints",
+      "type": "process",
+      "x": 655,
+      "y": 685,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ea580c;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "video4",
+      "label": "<b>4 \u00b7 OpenPose + VSViG input</b><br>30-frame window \u00b7 15 selected joints<br>RGB patches / person track",
+      "type": "process",
+      "x": 965,
+      "y": 685,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ea580c;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "video5",
+      "label": "<b>5 \u00b7 VSViG inference</b><br>Research score on compatible windows",
+      "type": "process",
+      "x": 1275,
+      "y": 685,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ea580c;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "video6",
+      "label": "<b>6 \u00b7 Review evidence</b><br>Grad-CAM when supported \u00b7 encrypt result<br>remove temporary plaintext",
+      "type": "process",
+      "x": 1585,
+      "y": 685,
+      "width": 260,
+      "height": 112,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;"
+    },
+    {
+      "id": "security",
+      "label": "SECURITY CONTROLS ACROSS ALL PATHS<br><font style=\"font-size:13px\">AES-GCM protects retained files and selected sensitive database payloads \u00b7 encryption key stays in backend runtime, outside PostgreSQL<br>Owner checks on every protected read \u00b7 private/no-store responses \u00b7 temporary decryption only when needed \u00b7 plaintext removed after use</font>",
+      "type": "service",
+      "x": 35,
+      "y": 920,
+      "width": 1810,
+      "height": 105,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#16a34a;strokeWidth=1.5;fontSize=15;fontColor=#1f2937;"
+    }
+  ],
+  "edges": [
+    {
+      "id": "eeg-step-1",
+      "source": "eeg1",
+      "target": "eeg2"
+    },
+    {
+      "id": "eeg-step-2",
+      "source": "eeg2",
+      "target": "eeg3"
+    },
+    {
+      "id": "eeg-step-3",
+      "source": "eeg3",
+      "target": "eeg4"
+    },
+    {
+      "id": "eeg-step-4",
+      "source": "eeg4",
+      "target": "eeg5"
+    },
+    {
+      "id": "eeg-step-5",
+      "source": "eeg5",
+      "target": "eeg6"
+    },
+    {
+      "id": "veeg-step-1",
+      "source": "veeg1",
+      "target": "veeg2"
+    },
+    {
+      "id": "veeg-step-2",
+      "source": "veeg2",
+      "target": "veeg3"
+    },
+    {
+      "id": "veeg-step-3",
+      "source": "veeg3",
+      "target": "veeg4"
+    },
+    {
+      "id": "veeg-step-4",
+      "source": "veeg4",
+      "target": "veeg5"
+    },
+    {
+      "id": "veeg-step-5",
+      "source": "veeg5",
+      "target": "veeg6"
+    },
+    {
+      "id": "video-step-1",
+      "source": "video1",
+      "target": "video2"
+    },
+    {
+      "id": "video-step-2",
+      "source": "video2",
+      "target": "video3"
+    },
+    {
+      "id": "video-step-3",
+      "source": "video3",
+      "target": "video4"
+    },
+    {
+      "id": "video-step-4",
+      "source": "video4",
+      "target": "video5"
+    },
+    {
+      "id": "video-step-5",
+      "source": "video5",
+      "target": "video6"
+    }
+  ],
+  "groups": [
+    {
+      "id": "lane-eeg",
+      "label": "A \u00b7 EEG H5 ANALYSIS AND WAVEFORM REVIEW",
+      "members": [
+        "eeg1",
+        "eeg2",
+        "eeg3",
+        "eeg4",
+        "eeg5",
+        "eeg6"
+      ],
+      "style": "swimlane;html=1;startSize=28;rounded=1;collapsible=0;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=1.5;fontColor=#2563eb;fontStyle=1;fontSize=14;"
+    },
+    {
+      "id": "lane-veeg",
+      "label": "B \u00b7 EEG + REFERENCE VIDEO \u00b7 SYNCHRONIZED REVIEW ONLY",
+      "members": [
+        "veeg1",
+        "veeg2",
+        "veeg3",
+        "veeg4",
+        "veeg5",
+        "veeg6"
+      ],
+      "style": "swimlane;html=1;startSize=28;rounded=1;collapsible=0;fillColor=#faf5ff;strokeColor=#9333ea;strokeWidth=1.5;fontColor=#9333ea;fontStyle=1;fontSize=14;"
+    },
+    {
+      "id": "lane-video",
+      "label": "C \u00b7 STANDALONE VSViG VIDEO ANALYSIS",
+      "members": [
+        "video1",
+        "video2",
+        "video3",
+        "video4",
+        "video5",
+        "video6"
+      ],
+      "style": "swimlane;html=1;startSize=28;rounded=1;collapsible=0;fillColor=#fff7ed;strokeColor=#ea580c;strokeWidth=1.5;fontColor=#ea580c;fontStyle=1;fontSize=14;"
+    }
+  ]
+}

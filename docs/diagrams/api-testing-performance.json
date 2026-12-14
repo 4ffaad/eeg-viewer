@@ -1,0 +1,183 @@
+{
+  "title": "MDS01 API testing and performance",
+  "direction": "LR",
+  "page_width": 1400,
+  "page_height": 850,
+  "auto_icons": false,
+  "nodes": [
+    {
+      "id": "postman",
+      "label": "Postman\nAPI tests + timings",
+      "type": "service",
+      "x": 40,
+      "y": 180,
+      "width": 220,
+      "height": 100,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#172554;fontSize=16;"
+    },
+    {
+      "id": "browser",
+      "label": "User browser\nNext.js interface",
+      "type": "service",
+      "x": 310,
+      "y": 100,
+      "width": 220,
+      "height": 60,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#172554;fontSize=16;"
+    },
+    {
+      "id": "proxy",
+      "label": "Optional hosted proxy\nForwards /api/*",
+      "type": "service",
+      "x": 310,
+      "y": 180,
+      "width": 220,
+      "height": 100,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#172554;fontSize=16;"
+    },
+    {
+      "id": "api-auth",
+      "label": "FastAPI\nSession + owner checks",
+      "type": "service",
+      "x": 580,
+      "y": 180,
+      "width": 220,
+      "height": 100,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#172554;fontSize=16;"
+    },
+    {
+      "id": "services",
+      "label": "Python services\nThin HTTP routes",
+      "type": "service",
+      "x": 850,
+      "y": 180,
+      "width": 220,
+      "height": 100,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#172554;fontSize=16;"
+    },
+    {
+      "id": "database",
+      "label": "PostgreSQL\nAccounts + job state",
+      "type": "database",
+      "x": 1120,
+      "y": 180,
+      "width": 220,
+      "height": 100,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#172554;fontSize=16;shape=cylinder3;boundedLbl=1;backgroundOutline=1;"
+    },
+    {
+      "id": "background",
+      "label": "BackgroundTasks\nEEG processing",
+      "type": "service",
+      "x": 850,
+      "y": 400,
+      "width": 220,
+      "height": 100,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#172554;fontSize=16;"
+    },
+    {
+      "id": "storage",
+      "label": "Encrypted file storage\nOwner-only access",
+      "type": "service",
+      "x": 1120,
+      "y": 400,
+      "width": 220,
+      "height": 100,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontColor=#172554;fontSize=16;"
+    },
+    {
+      "id": "metrics",
+      "label": "PROPOSED: visibility\nHits, errors, p95 latency",
+      "type": "service",
+      "x": 40,
+      "y": 660,
+      "width": 220,
+      "height": 100,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#15803D;fontColor=#14532D;fontSize=16;"
+    },
+    {
+      "id": "performance",
+      "label": "PROPOSED: smoother UI\nProfile, trim fetch/render work",
+      "type": "service",
+      "x": 445,
+      "y": 660,
+      "width": 220,
+      "height": 100,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#15803D;fontColor=#14532D;fontSize=16;"
+    },
+    {
+      "id": "tokens",
+      "label": "AI CONTEXT HABIT\nSummary + targeted reads",
+      "type": "service",
+      "x": 850,
+      "y": 660,
+      "width": 220,
+      "height": 100,
+      "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#15803D;fontColor=#14532D;fontSize=16;"
+    }
+  ],
+  "edges": [
+    {
+      "id": "test-through-site",
+      "source": "postman",
+      "target": "proxy",
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;labelBorderColor=#CBD5E1;fontSize=13;strokeColor=#64748B;"
+    },
+    {
+      "id": "browser-proxy",
+      "source": "browser",
+      "target": "proxy",
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;labelBorderColor=#CBD5E1;fontSize=13;strokeColor=#64748B;"
+    },
+    {
+      "id": "proxy-api",
+      "source": "proxy",
+      "target": "api-auth",
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;labelBorderColor=#CBD5E1;fontSize=13;strokeColor=#64748B;"
+    },
+    {
+      "id": "api-services",
+      "source": "api-auth",
+      "target": "services",
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;labelBorderColor=#CBD5E1;fontSize=13;strokeColor=#64748B;"
+    },
+    {
+      "id": "services-db",
+      "source": "services",
+      "target": "database",
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;labelBorderColor=#CBD5E1;fontSize=13;strokeColor=#64748B;"
+    },
+    {
+      "id": "services-background",
+      "source": "services",
+      "target": "background",
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;labelBorderColor=#CBD5E1;fontSize=13;strokeColor=#64748B;"
+    },
+    {
+      "id": "background-storage",
+      "source": "background",
+      "target": "storage",
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;labelBorderColor=#CBD5E1;fontSize=13;strokeColor=#64748B;"
+    },
+    {
+      "id": "background-db",
+      "source": "background",
+      "target": "database",
+      "style": "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;labelBackgroundColor=#ffffff;labelBorderColor=#CBD5E1;fontSize=13;strokeColor=#64748B;",
+      "points": [
+        {
+          "x": 1090,
+          "y": 450
+        },
+        {
+          "x": 1090,
+          "y": 340
+        },
+        {
+          "x": 1230,
+          "y": 340
+        }
+      ]
+    }
+  ]
+}

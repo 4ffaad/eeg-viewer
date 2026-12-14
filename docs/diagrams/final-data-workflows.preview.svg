@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1880" height="1050" viewBox="0 0 1880 1050">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs><marker id="arrow" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="10" markerHeight="8" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#64748b"/></marker></defs>
+<style>text{font-family:Arial,Helvetica,sans-serif}</style>
+<rect x="5.0" y="115.0" width="1870.0" height="192.0" rx="18" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<path d="M23.0,115.0 H1857.0 Q1875.0,115.0 1875.0,133.0 V143.0 H5.0 V133.0 Q5.0,115.0 23.0,115.0Z" fill="#eff6ff"/>
+<text x="940.0" y="131.7" text-anchor="middle" font-size="14.0" font-weight="700" fill="#2563eb">A · EEG H5 ANALYSIS AND WAVEFORM REVIEW</text>
+<rect x="5.0" y="375.0" width="1870.0" height="192.0" rx="18" fill="#faf5ff" stroke="#9333ea" stroke-width="2"/>
+<path d="M23.0,375.0 H1857.0 Q1875.0,375.0 1875.0,393.0 V403.0 H5.0 V393.0 Q5.0,375.0 23.0,375.0Z" fill="#faf5ff"/>
+<text x="940.0" y="391.7" text-anchor="middle" font-size="14.0" font-weight="700" fill="#9333ea">B · EEG + REFERENCE VIDEO · SYNCHRONIZED REVIEW ONLY</text>
+<rect x="5.0" y="635.0" width="1870.0" height="192.0" rx="18" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+<path d="M23.0,635.0 H1857.0 Q1875.0,635.0 1875.0,653.0 V663.0 H5.0 V653.0 Q5.0,635.0 23.0,635.0Z" fill="#fff7ed"/>
+<text x="940.0" y="651.7" text-anchor="middle" font-size="14.0" font-weight="700" fill="#ea580c">C · STANDALONE VSViG VIDEO ANALYSIS</text>
+<line x1="295.0" y1="221.0" x2="345.0" y2="221.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="345.0,221.0 335.0,225.0 335.0,217.0" fill="#64748b"/>
+<line x1="605.0" y1="221.0" x2="655.0" y2="221.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="655.0,221.0 645.0,225.0 645.0,217.0" fill="#64748b"/>
+<line x1="915.0" y1="221.0" x2="965.0" y2="221.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="965.0,221.0 955.0,225.0 955.0,217.0" fill="#64748b"/>
+<line x1="1225.0" y1="221.0" x2="1275.0" y2="221.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="1275.0,221.0 1265.0,225.0 1265.0,217.0" fill="#64748b"/>
+<line x1="1535.0" y1="221.0" x2="1585.0" y2="221.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="1585.0,221.0 1575.0,225.0 1575.0,217.0" fill="#64748b"/>
+<line x1="295.0" y1="481.0" x2="345.0" y2="481.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="345.0,481.0 335.0,485.0 335.0,477.0" fill="#64748b"/>
+<line x1="605.0" y1="481.0" x2="655.0" y2="481.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="655.0,481.0 645.0,485.0 645.0,477.0" fill="#64748b"/>
+<line x1="915.0" y1="481.0" x2="965.0" y2="481.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="965.0,481.0 955.0,485.0 955.0,477.0" fill="#64748b"/>
+<line x1="1225.0" y1="481.0" x2="1275.0" y2="481.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="1275.0,481.0 1265.0,485.0 1265.0,477.0" fill="#64748b"/>
+<line x1="1535.0" y1="481.0" x2="1585.0" y2="481.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="1585.0,481.0 1575.0,485.0 1575.0,477.0" fill="#64748b"/>
+<line x1="295.0" y1="741.0" x2="345.0" y2="741.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="345.0,741.0 335.0,745.0 335.0,737.0" fill="#64748b"/>
+<line x1="605.0" y1="741.0" x2="655.0" y2="741.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="655.0,741.0 645.0,745.0 645.0,737.0" fill="#64748b"/>
+<line x1="915.0" y1="741.0" x2="965.0" y2="741.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="965.0,741.0 955.0,745.0 955.0,737.0" fill="#64748b"/>
+<line x1="1225.0" y1="741.0" x2="1275.0" y2="741.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="1275.0,741.0 1265.0,745.0 1265.0,737.0" fill="#64748b"/>
+<line x1="1535.0" y1="741.0" x2="1585.0" y2="741.0" stroke="#64748b" stroke-width="2"/>
+<polygon points="1585.0,741.0 1575.0,745.0 1575.0,737.0" fill="#64748b"/>
+<text x="940.0" y="44.7" text-anchor="middle" font-size="24.0" font-weight="700" fill="#1f2937">IMPLEMENTED DATA AND SECURITY WORKFLOWS</text>
+<text x="940.0" y="81.9" text-anchor="middle" font-size="15.0" font-weight="700" fill="#1f2937">Three separate paths · the combined VEEG viewer does not run video inference</text>
+<rect x="35.0" y="165.0" width="260.0" height="112.0" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<text x="165.0" y="215.0" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">1 · EEG archive upload</text><text x="165.0" y="232.5" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Case-scoped request</text>
+<rect x="345.0" y="165.0" width="260.0" height="112.0" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+<text x="475.0" y="215.0" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">2 · Encrypt retained source</text><text x="475.0" y="232.5" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">AES-256-GCM · private storage</text>
+<rect x="655.0" y="165.0" width="260.0" height="112.0" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<text x="785.0" y="206.2" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">3 · Validate and prepare</text><text x="785.0" y="223.7" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Temporary decrypt; de-identify</text><text x="785.0" y="241.2" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">model copy</text>
+<rect x="965.0" y="165.0" width="260.0" height="112.0" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<text x="1095.0" y="206.2" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">4 · Preprocess for H5</text><text x="1095.0" y="223.7" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">256 Hz · exact 18 channels</text><text x="1095.0" y="241.2" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">4 s windows · 2 s stride</text>
+<rect x="1275.0" y="165.0" width="260.0" height="112.0" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<text x="1405.0" y="206.2" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">5 · H5 inference</text><text x="1405.0" y="223.7" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">float32 input: (N, 1024, 18)</text><text x="1405.0" y="241.2" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">timestamped research scores</text>
+<rect x="1585.0" y="165.0" width="260.0" height="112.0" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<text x="1715.0" y="197.5" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">6 · Store and review</text><text x="1715.0" y="215.0" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Scores in PostgreSQL; waveform</text><text x="1715.0" y="232.5" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">stays encrypted</text><text x="1715.0" y="250.0" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Owner-only 12 s signal pages</text>
+<rect x="35.0" y="425.0" width="260.0" height="112.0" rx="12" fill="#ffffff" stroke="#9333ea" stroke-width="2"/>
+<text x="165.0" y="475.0" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">1 · Combined EEG + video upload</text><text x="165.0" y="492.5" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Reference clips attach to case</text>
+<rect x="345.0" y="425.0" width="260.0" height="112.0" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+<text x="475.0" y="466.2" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">2 · Encrypt video original</text><text x="475.0" y="483.7" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">AES-GCM file storage outside</text><text x="475.0" y="501.2" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">PostgreSQL</text>
+<rect x="655.0" y="425.0" width="260.0" height="112.0" rx="12" fill="#ffffff" stroke="#9333ea" stroke-width="2"/>
+<text x="785.0" y="466.2" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">3 · Background metadata probe</text><text x="785.0" y="483.7" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Clock and format only · no</text><text x="785.0" y="501.2" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">video AI</text>
+<rect x="965.0" y="425.0" width="260.0" height="112.0" rx="12" fill="#ffffff" stroke="#9333ea" stroke-width="2"/>
+<text x="1095.0" y="466.2" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">4 · Resolve synchronization</text><text x="1095.0" y="483.7" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Pair only on a unique metadata</text><text x="1095.0" y="501.2" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">match</text>
+<rect x="1275.0" y="425.0" width="260.0" height="112.0" rx="12" fill="#ffffff" stroke="#9333ea" stroke-width="2"/>
+<text x="1405.0" y="466.2" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">5 · Owner opens optional popup</text><text x="1405.0" y="483.7" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Authorize each protected</text><text x="1405.0" y="501.2" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">playback read</text>
+<rect x="1585.0" y="425.0" width="260.0" height="112.0" rx="12" fill="#ffffff" stroke="#9333ea" stroke-width="2"/>
+<text x="1715.0" y="448.7" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">6 · Play on EEG source clock</text><text x="1715.0" y="466.2" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Encrypted ranges; convert only</text><text x="1715.0" y="483.7" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">on open</text><text x="1715.0" y="501.2" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Unmatched intervals remain</text><text x="1715.0" y="518.7" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">visible</text>
+<rect x="35.0" y="685.0" width="260.0" height="112.0" rx="12" fill="#ffffff" stroke="#ea580c" stroke-width="2"/>
+<text x="165.0" y="726.2" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">1 · Video-only upload</text><text x="165.0" y="743.7" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Separate experimental analysis</text><text x="165.0" y="761.2" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">job</text>
+<rect x="345.0" y="685.0" width="260.0" height="112.0" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+<text x="475.0" y="735.0" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">2 · Retain encrypted original</text><text x="475.0" y="752.5" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Temporary worker plaintext only</text>
+<rect x="655.0" y="685.0" width="260.0" height="112.0" rx="12" fill="#ffffff" stroke="#ea580c" stroke-width="2"/>
+<text x="785.0" y="726.2" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">3 · Pose readiness gate</text><text x="785.0" y="743.7" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Reject unsupported windows;</text><text x="785.0" y="761.2" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">never invent joints</text>
+<rect x="965.0" y="685.0" width="260.0" height="112.0" rx="12" fill="#ffffff" stroke="#ea580c" stroke-width="2"/>
+<text x="1095.0" y="717.5" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">4 · OpenPose + VSViG input</text><text x="1095.0" y="735.0" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">30-frame window · 15 selected</text><text x="1095.0" y="752.5" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">joints</text><text x="1095.0" y="770.0" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">RGB patches / person track</text>
+<rect x="1275.0" y="685.0" width="260.0" height="112.0" rx="12" fill="#ffffff" stroke="#ea580c" stroke-width="2"/>
+<text x="1405.0" y="726.2" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">5 · VSViG inference</text><text x="1405.0" y="743.7" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Research score on compatible</text><text x="1405.0" y="761.2" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">windows</text>
+<rect x="1585.0" y="685.0" width="260.0" height="112.0" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+<text x="1715.0" y="717.5" text-anchor="middle" font-size="14.0" font-weight="700" fill="#1f2937">6 · Review evidence</text><text x="1715.0" y="735.0" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">Grad-CAM when supported ·</text><text x="1715.0" y="752.5" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">encrypt result</text><text x="1715.0" y="770.0" text-anchor="middle" font-size="14.0" font-weight="400" fill="#1f2937">remove temporary plaintext</text>
+<rect x="35.0" y="920.0" width="1810.0" height="105.0" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+<text x="940.0" y="957.9" text-anchor="middle" font-size="15.0" font-weight="400" fill="#1f2937">SECURITY CONTROLS ACROSS ALL PATHS</text><text x="940.0" y="976.7" text-anchor="middle" font-size="13.0" font-weight="400" fill="#1f2937">AES-GCM protects retained files and selected sensitive database payloads · encryption key stays in backend runtime, outside PostgreSQL</text><text x="940.0" y="992.9" text-anchor="middle" font-size="15.0" font-weight="400" fill="#1f2937">Owner checks on every protected read · private/no-store responses · temporary decryption only when needed · plaintext removed after use</text>
+</svg>

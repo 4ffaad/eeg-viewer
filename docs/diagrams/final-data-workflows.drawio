@@ -1,0 +1,128 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="Codex drawio-mxgraph skill" version="24.7.17" type="device" compressed="false">
+  <diagram id="page-1" name="MDS01 Implemented Data and Security Workflows">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1880" pageHeight="1050" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="IMPLEMENTED DATA AND SECURITY WORKFLOWS" style="text;html=1;align=center;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#1f2937;" vertex="1" parent="1">
+          <mxGeometry x="460" y="18" width="960" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Three separate paths · the combined VEEG viewer does not run video inference" style="text;html=1;align=center;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1f2937;" vertex="1" parent="1">
+          <mxGeometry x="460" y="62" width="960" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="eeg1" value="&lt;b&gt;1 · EEG archive upload&lt;/b&gt;&lt;br&gt;Case-scoped request" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-eeg">
+          <mxGeometry x="30" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="eeg2" value="&lt;b&gt;2 · Encrypt retained source&lt;/b&gt;&lt;br&gt;AES-256-GCM · private storage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-eeg">
+          <mxGeometry x="340" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="eeg3" value="&lt;b&gt;3 · Validate and prepare&lt;/b&gt;&lt;br&gt;Temporary decrypt; de-identify model copy" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-eeg">
+          <mxGeometry x="650" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="eeg4" value="&lt;b&gt;4 · Preprocess for H5&lt;/b&gt;&lt;br&gt;256 Hz · exact 18 channels&lt;br&gt;4 s windows · 2 s stride" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-eeg">
+          <mxGeometry x="960" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="eeg5" value="&lt;b&gt;5 · H5 inference&lt;/b&gt;&lt;br&gt;float32 input: (N, 1024, 18)&lt;br&gt;timestamped research scores" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-eeg">
+          <mxGeometry x="1270" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="eeg6" value="&lt;b&gt;6 · Store and review&lt;/b&gt;&lt;br&gt;Scores in PostgreSQL; waveform stays encrypted&lt;br&gt;Owner-only 12 s signal pages" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-eeg">
+          <mxGeometry x="1580" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="veeg1" value="&lt;b&gt;1 · Combined EEG + video upload&lt;/b&gt;&lt;br&gt;Reference clips attach to case" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-veeg">
+          <mxGeometry x="30" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="veeg2" value="&lt;b&gt;2 · Encrypt video original&lt;/b&gt;&lt;br&gt;AES-GCM file storage outside PostgreSQL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-veeg">
+          <mxGeometry x="340" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="veeg3" value="&lt;b&gt;3 · Background metadata probe&lt;/b&gt;&lt;br&gt;Clock and format only · no video AI" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-veeg">
+          <mxGeometry x="650" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="veeg4" value="&lt;b&gt;4 · Resolve synchronization&lt;/b&gt;&lt;br&gt;Pair only on a unique metadata match" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-veeg">
+          <mxGeometry x="960" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="veeg5" value="&lt;b&gt;5 · Owner opens optional popup&lt;/b&gt;&lt;br&gt;Authorize each protected playback read" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-veeg">
+          <mxGeometry x="1270" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="veeg6" value="&lt;b&gt;6 · Play on EEG source clock&lt;/b&gt;&lt;br&gt;Encrypted ranges; convert only on open&lt;br&gt;Unmatched intervals remain visible" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-veeg">
+          <mxGeometry x="1580" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="video1" value="&lt;b&gt;1 · Video-only upload&lt;/b&gt;&lt;br&gt;Separate experimental analysis job" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ea580c;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-video">
+          <mxGeometry x="30" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="video2" value="&lt;b&gt;2 · Retain encrypted original&lt;/b&gt;&lt;br&gt;Temporary worker plaintext only" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-video">
+          <mxGeometry x="340" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="video3" value="&lt;b&gt;3 · Pose readiness gate&lt;/b&gt;&lt;br&gt;Reject unsupported windows; never invent joints" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ea580c;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-video">
+          <mxGeometry x="650" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="video4" value="&lt;b&gt;4 · OpenPose + VSViG input&lt;/b&gt;&lt;br&gt;30-frame window · 15 selected joints&lt;br&gt;RGB patches / person track" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ea580c;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-video">
+          <mxGeometry x="960" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="video5" value="&lt;b&gt;5 · VSViG inference&lt;/b&gt;&lt;br&gt;Research score on compatible windows" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ea580c;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-video">
+          <mxGeometry x="1270" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="video6" value="&lt;b&gt;6 · Review evidence&lt;/b&gt;&lt;br&gt;Grad-CAM when supported · encrypt result&lt;br&gt;remove temporary plaintext" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;fontSize=14;fontColor=#1f2937;" vertex="1" parent="lane-video">
+          <mxGeometry x="1580" y="22" width="260" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="security" value="SECURITY CONTROLS ACROSS ALL PATHS&lt;br&gt;&lt;font style=&quot;font-size:13px&quot;&gt;AES-GCM protects retained files and selected sensitive database payloads · encryption key stays in backend runtime, outside PostgreSQL&lt;br&gt;Owner checks on every protected read · private/no-store responses · temporary decryption only when needed · plaintext removed after use&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#16a34a;strokeWidth=1.5;fontSize=15;fontColor=#1f2937;" vertex="1" parent="1">
+          <mxGeometry x="35" y="920" width="1810" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-eeg" value="A · EEG H5 ANALYSIS AND WAVEFORM REVIEW" style="swimlane;html=1;startSize=28;rounded=1;collapsible=0;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=1.5;fontColor=#2563eb;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="5" y="115" width="1870" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-veeg" value="B · EEG + REFERENCE VIDEO · SYNCHRONIZED REVIEW ONLY" style="swimlane;html=1;startSize=28;rounded=1;collapsible=0;fillColor=#faf5ff;strokeColor=#9333ea;strokeWidth=1.5;fontColor=#9333ea;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="5" y="375" width="1870" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-video" value="C · STANDALONE VSViG VIDEO ANALYSIS" style="swimlane;html=1;startSize=28;rounded=1;collapsible=0;fillColor=#fff7ed;strokeColor=#ea580c;strokeWidth=1.5;fontColor=#ea580c;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="5" y="635" width="1870" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="eeg-step-1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="eeg1" target="eeg2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eeg-step-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="eeg2" target="eeg3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eeg-step-3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="eeg3" target="eeg4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eeg-step-4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="eeg4" target="eeg5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eeg-step-5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="eeg5" target="eeg6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="veeg-step-1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="veeg1" target="veeg2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="veeg-step-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="veeg2" target="veeg3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="veeg-step-3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="veeg3" target="veeg4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="veeg-step-4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="veeg4" target="veeg5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="veeg-step-5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="veeg5" target="veeg6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="video-step-1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="video1" target="video2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="video-step-2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="video2" target="video3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="video-step-3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="video3" target="video4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="video-step-4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="video4" target="video5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="video-step-5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#334155;fontSize=10;labelBackgroundColor=#FFFFFF;labelBorderColor=#E2E8F0;spacing=4;" edge="1" parent="1" source="video5" target="video6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
